@@ -231,23 +231,47 @@ class mejaController extends Controller
 
     public function cekin(Request $request)
     {
-            $post = Meja::whereId($request->input('idMeja'))->update([
-                'status'   => '1',
-                'waiterMeja' => $request->input('idWaiter'),
-                'paxMeja' => $request->input('paxMeja'),
-            ]);
+        $validator = Validator::make($request->all(), [
+            'idMeja' => 'required|integer|min:1',
+            'idWaiter' => 'required|integer|min:1',
+            'paxMeja' => 'required|integer|min:1',
+        ], [
+            'idMeja.required' => 'Masukkan ID Meja!',
+            'idMeja.integer' => 'ID Meja harus angka!',
+            'idMeja.min' => 'ID Meja tidak valid!',
+            'idWaiter.required' => 'Masukkan ID Waiter!',
+            'idWaiter.integer' => 'ID Waiter harus angka!',
+            'idWaiter.min' => 'ID Waiter tidak valid!',
+            'paxMeja.required' => 'Masukkan Pax Meja!',
+            'paxMeja.integer' => 'Pax Meja harus angka!',
+            'paxMeja.min' => 'Pax Meja minimal 1!',
+        ]);
 
-            if ($post) {
-                return response()->json([
-                    'success' => true,
-                    'message' => 'Post Berhasil Cek in!',
-                ], 200);
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Post Gagal Diupdate!',
-                ], 404);
-            }
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Silahkan Isi Bidang Yang Kosong',
+                'data' => $validator->errors()
+            ], 400);
+        }
+
+        $post = Meja::whereId($request->input('idMeja'))->update([
+            'status' => '1',
+            'waiterMeja' => $request->input('idWaiter'),
+            'paxMeja' => $request->input('paxMeja'),
+        ]);
+
+        if ($post) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Post Berhasil Cek in!',
+            ], 200);
+        } else {
+            return response()->json([
+                'success' => false,
+                'message' => 'Post Gagal Diupdate!',
+            ], 404);
+        }
     }
 
     public function cancelcekin($id)
@@ -322,8 +346,6 @@ class mejaController extends Controller
             'ktgMenu'  => $request->input('ktgMenu'),
             'promoMenu'  => $request->input('promoMenu'),
         ]);
-
-        
 
                 $kompo = DB::table('tblKomposisi')
                             ->where('idMenu', '=', $request->input('idBarang'))
@@ -609,7 +631,7 @@ class mejaController extends Controller
 
                 ->where('tblOrder.idMeja', $id)
                 ->where('tblOrder.ktgMenuOrder', 'M01')
-                ->where('tblOrder.stsPrintOrder', '0')
+                ->where('tblOrder.stsPrintOrder', 0)
                 ->select('tblMeja.noMeja', 'tblOrder.*', 'tblMenu.nmMenu')
                 ->orderBy('tblOrder.id', 'ASC')
                 ->get();
@@ -629,7 +651,7 @@ class mejaController extends Controller
 
                 ->where('tblOrder.idMeja', $id)
                 ->where('tblOrder.ktgMenuOrder', 'M02')
-                ->where('tblOrder.stsPrintOrder', '0')
+                ->where('tblOrder.stsPrintOrder', 0)
                 ->select('tblMeja.noMeja', 'tblOrder.*', 'tblMenu.nmMenu')
                 ->orderBy('tblOrder.id', 'ASC')
                 ->get();
@@ -655,7 +677,7 @@ class mejaController extends Controller
                     $post = Order::join('tblMeja', 'tblOrder.idMeja', '=', 'tblMeja.id')
                                 ->join('tblMenu', 'tblOrder.kdMenu', 'tblMenu.kdMenu')
                         ->where('tblOrder.idMeja', $id)
-                        ->where('tblOrder.stsPrintOrder', '0')
+                        ->where('tblOrder.stsPrintOrder', 0)
                         ->select('tblMeja.noMeja', 'tblOrder.*', 'tblMenu.nmMenu')
                         ->orderBy('tblOrder.id', 'ASC')
                         ->get();

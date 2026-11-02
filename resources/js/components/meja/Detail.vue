@@ -505,7 +505,7 @@
                       <textarea class="form-control" v-model="note" rows="2" placeholder="Note"></textarea>
                     </div>
                     <div class="form-group">
-                      <input type="number" class="form-control" v-model="post2.hargaMenu" placeholder="Harga" @keypress="onlyNumber" required>
+                      <input type="number" class="form-control" v-model="post2.hargaMenu" placeholder="Harga" @keypress="onlyNumber" required disabled>
                     </div>
                     <div class="form-group">
                       <input type="number" class="form-control" v-model="qtyBarang" placeholder="Qty" @keypress="onlyNumber" required>
@@ -1524,8 +1524,8 @@
                       .then((response) => {
                           //this.$router.push({name: 'posts'});
                           this.orders = response.data.data;
-                          // this.ListOrder();
-                          // this.ListOrder1();
+                          this.ListOrder();
+                          this.ListOrder1();
                           console.log('print order sukses');
                           //this.intervalFetchData();
                       }).catch(error => {
@@ -1697,7 +1697,7 @@
                       var sts = response.data.data;
                       // console.log(sts.stsPrintOrder)
 
-                      if(sts.stsPrintOrder == '0'){
+                      if(sts.stsPrintOrder == 0){
 
                         console.log('langsung eksekusi blm di print order')
                         this.showModalEdit = true ;

@@ -301,14 +301,14 @@ class mejaController extends Controller
         $cekorder = DB::table('tblOrder')
                 ->where('kdMenu', $request->input('idBarang'))
                 ->where('idMeja', $request->input('noMeja'))
-                ->where('stsPrintOrder', '0')
+                ->where('stsPrintOrder', 0)
                 ->first();
 
         if($cekorder != null ){
 
             Order::where('kdMenu', $request->input('idBarang'))
                 ->where('idMeja', $request->input('noMeja'))
-                ->where('stsPrintOrder', '0')  
+                ->where('stsPrintOrder', 0)  
                 ->update([
                 'qtyOrder'   => $cekorder->qtyOrder + $request->input('qtyBarang'),
             ]);
@@ -320,7 +320,7 @@ class mejaController extends Controller
                 'idMeja'    => $request->input('noMeja'),
                 'wktOrder'  => date("Y-m-d h:i:s"),
                 'waiterOrder'   =>$request->input('waiterOrder'),
-                'stsPrintOrder' => '0',
+                'stsPrintOrder' => 0,
                 'qtyOrder'  => $request->input('qtyBarang'),
                 'noteOrder'  => $request->input('note'),
                 'ktgMenuOrder'  => $request->input('ktgMenu'),
@@ -670,7 +670,7 @@ class mejaController extends Controller
         try {
             $exception = DB::transaction(function() use ($id){
             //$post = TransaksiDetail::whereId($id)->first();
-                $or = Order::where('idMeja', $id)->update(['stsPrintOrder'     => '1',]);
+                $or = Order::where('idMeja', $id)->update(['stsPrintOrder'     => 1,]);
                 DB::commit();
             });
                 if (is_null($exception)) {
@@ -1004,7 +1004,7 @@ class mejaController extends Controller
         ]);
         Order::where('kdMenu', $idMenu)->where('idMeja', $idmeja)->update([
             'qtyOrder' => $nqty ,
-            'stsPrintOrder' => '0'
+            'stsPrintOrder' => 0
         ]);
         return response()->json([
             'success' => true,

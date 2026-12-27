@@ -6,6 +6,12 @@
 </head>
 <body class="hold-transition fixed skin-blue sidebar-mini sidebar-collapse">
 <div class="wrapper">
+<div class="pwa-notices">
+  <div id="pwa-network-status" class="pwa-notice" role="status" aria-live="polite" hidden>
+    Perangkat offline. Pesanan, pembayaran, dan transaksi lainnya memerlukan koneksi.
+  </div>
+  <div id="pwa-install-status" class="pwa-notice" role="status" aria-live="polite" hidden></div>
+</div>
   
 <header class="main-header">
   @include('includes.headmenu')

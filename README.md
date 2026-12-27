@@ -7,6 +7,17 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
+## Instalasi di tablet
+
+Aplikasi dapat ditambahkan ke layar utama melalui alamat HTTPS aplikasi.
+
+- **Android:** buka aplikasi di Chrome, lalu pilih menu Chrome > **Instal aplikasi** atau **Tambahkan ke layar utama**.
+- **iPad:** buka aplikasi di Safari, pilih **Bagikan** > **Tambahkan ke Layar Utama**, lalu buka ikon aplikasi dan login.
+
+Saat ini pesanan, pembayaran, pembelian, stok, dan laporan tetap memerlukan koneksi ke server. Aplikasi belum menyimpan atau menyinkronkan transaksi offline. Jika koneksi terputus, sambungkan kembali sebelum melanjutkan transaksi.
+
+Pencetakan dari tablet menggunakan dialog cetak browser. Pastikan printer jaringan didukung perangkat dan uji cetak pada tablet; printer iPad memerlukan dukungan AirPrint atau solusi cetak yang kompatibel. Pemasangan PWA tidak otomatis mengaktifkan koneksi langsung ke printer.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:

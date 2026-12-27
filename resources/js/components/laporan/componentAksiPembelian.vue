@@ -1,6 +1,6 @@
 <template>
     <div >
-        <button  @click="loadDetailPembelian()">
+        <button type="button" class="btn btn-primary btn-sm" aria-label="Detail pembelian" @click="loadDetailPembelian()">
             <i class="fa fa-eye"></i>
         </button>
        
@@ -38,7 +38,7 @@
                                         
                                         <p class="text-muted text-center">
                                         </p>
-                                        <a href="#"   @click.prevent="DeletePembelian(data.id, index)" class="btn btn-md btn-success"><b>Delete</b></a>
+                                        <a href="#"   @click.prevent="DeletePembelian(data.id, index)" class="btn btn-md btn-danger"><b>Delete</b></a>
 
                                                     <table class="table table-hover table-bordered">
                                                         <thead>

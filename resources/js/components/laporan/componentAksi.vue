@@ -1,6 +1,6 @@
 <template>
     <div >
-        <button  @click="loadDetailPenjualan()">
+        <button type="button" class="btn btn-primary btn-sm" aria-label="Detail penjualan" @click="loadDetailPenjualan()">
             <i class="fa fa-eye"></i>
         </button>
         
@@ -195,7 +195,7 @@
                                         
                                         <div v-if="adminuser === 'Admin'">
                                             <a href="#"  @click="pri('printMe')" class="btn btn-md btn-success"><b>Re-Print</b></a>
-                                            <a href="#"   @click="showModalAuth=true" class="btn btn-md btn-success"><b>Void</b></a>
+                                            <a href="#"   @click="showModalAuth=true" class="btn btn-md btn-danger"><b>Void</b></a>
                                             <!-- <a href="#"   @click.prevent="DeletePenjualan(id = data.id)" class="btn btn-md btn-success"><b>Delete</b></a> -->
                                         </div>
                                         <span v-if="load">
@@ -210,7 +210,7 @@
                                         </div>
                                         <div v-else-if="adminuser === 'Kasir'">
                                             <a href="#"  @click="pri('printMe')" class="btn btn-md btn-success"><b>Re-Print</b></a>
-                                            <a href="#"   @click="showModalAuth=true" class="btn btn-md btn-success"><b>Void</b></a>
+                                            <a href="#"   @click="showModalAuth=true" class="btn btn-md btn-danger"><b>Void</b></a>
                                         </div>
                                         <br>
             
@@ -379,6 +379,7 @@ export default {
             var printContent = document.getElementById(printMe);
             var WinPrint = window.open('', '', 'width=900,height=650');
             WinPrint.document.write('<html><head><title>reprint</title><link rel="stylesheet" href="assets/dist/css/AdminLTE.min.css">');
+            WinPrint.document.write('<style>body, body * { font-family: Arial, Helvetica, sans-serif; font-size: 8pt !important; line-height: 1.25; }</style></head><body>');
             // WinPrint.document.write('<link rel="stylesheet" href="assets/bower_components/font-awesome/css/font-awesome.min.css">');
             // WinPrint.document.write('<script type="text/javascript" src="assets/bower_components/jquery/dist/jquery.min.js"></scr' + 'ipt>');
             // WinPrint.document.write('<script src="assets/bower_components/bootstrap/dist/js/bootstrap.min.js"></scr' + 'ipt>');

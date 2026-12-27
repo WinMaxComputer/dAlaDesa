@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 use App\User;
 use App\Meja;
 use App\Penjualan;
+use Illuminate\Support\Facades\DB;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -72,14 +73,35 @@ class loginController extends Controller
         $jumlahmeja = Meja::count();
         $jumlahuser = User::count();
         $mejaterisi = Meja::where('status', '1')->count();
-        $ldate = date('Y/m/d');
-        $notatoday = Penjualan::where('tglNota', $ldate)->count();
+        $todayStart = date('Y/m/d');
+        $tomorrowStart = date('Y/m/d', strtotime('+1 day'));
+        $penjualanHariIni = Penjualan::where('tglNota', '>=', $todayStart)
+            ->where('tglNota', '<', $tomorrowStart);
+        $notatoday = (clone $penjualanHariIni)->count();
+        $totalPenjualanHariIni = $penjualanHariIni->sum('totalNota');
+        $monthStart = date('Y/m/01');
+        $nextMonthStart = date('Y/m/01', strtotime('first day of next month'));
+        $bestSellingMenus = DB::table('tblPenjualanDetail')
+            ->join('tblPenjualan', 'tblPenjualanDetail.noNota', '=', 'tblPenjualan.noNota')
+            ->where('tblPenjualan.tglNota', '>=', $monthStart)
+            ->where('tblPenjualan.tglNota', '<', $nextMonthStart)
+            ->whereIn('tblPenjualanDetail.ktgMenu', ['M01', 'M02'])
+            ->select('tblPenjualanDetail.kdBarang', 'tblPenjualanDetail.ktgMenu')
+            ->selectRaw('MAX(tblPenjualanDetail.nmBarang) as nmBarang, SUM(tblPenjualanDetail.qty) as totalQty')
+            ->groupBy('tblPenjualanDetail.kdBarang', 'tblPenjualanDetail.ktgMenu')
+            ->orderByDesc('totalQty')
+            ->get()
+            ->groupBy('ktgMenu');
+
         return response([
             'success' => true,
             //'message' => 'List Semua User',
             'akupansimeja' => $mejaterisi.'/'.$jumlahmeja,
             'notaToday' => $notatoday,
-            'jumlahuser' => $jumlahuser
+            'totalPenjualanHariIni' => $totalPenjualanHariIni,
+            'jumlahuser' => $jumlahuser,
+            'menuMakananTerlaris' => $bestSellingMenus->get('M01', collect())->take(5)->values(),
+            'menuMinumanTerlaris' => $bestSellingMenus->get('M02', collect())->take(5)->values(),
         ], 200);
     }
 

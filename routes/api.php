@@ -147,6 +147,7 @@ Route::get('/penjualanbulanan', [App\Http\Controllers\penjualanController::class
 Route::post('/lapPenjualan', [App\Http\Controllers\penjualanController::class , 'sorting']);
 Route::post('/lapPenjualanBarang', [App\Http\Controllers\penjualanController::class , 'sortingBarang']);
 Route::post('/lapPenjualanBulanan', [App\Http\Controllers\penjualanController::class , 'laporanBulananSorting']);
+Route::post('/lapPenjualanHarian', [App\Http\Controllers\penjualanController::class , 'detailPenjualanHarian']);
 Route::get('/detailpenjualan/{id}', [App\Http\Controllers\penjualanController::class , 'listDetailPenjualan']);
 Route::delete('/hapuspenjualan/{id?}', [App\Http\Controllers\penjualanController::class , 'destroy']);
 Route::delete('/voidPembayaran/{id?}', [App\Http\Controllers\penjualanController::class , 'destroyPembayaran']);

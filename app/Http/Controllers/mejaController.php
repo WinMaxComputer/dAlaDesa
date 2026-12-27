@@ -298,22 +298,21 @@ class mejaController extends Controller
     public function addMenu(Request $request)
     {
 
-        $cekorder = DB::table('tblOrder')
-                ->where('kdMenu', $request->input('idBarang'))
+        $orderQuery = Order::where('kdMenu', $request->input('idBarang'))
                 ->where('idMeja', $request->input('noMeja'))
-                ->where('stsPrintOrder', 0)
-                ->first();
+                ->where('ktgMenuOrder', $request->input('ktgMenu'))
+                ->where('stsPrintOrder', 0);
+
+        if ($request->input('note') === null) {
+            $orderQuery->whereNull('noteOrder');
+        } else {
+            $orderQuery->where('noteOrder', $request->input('note'));
+        }
+
+        $cekorder = $orderQuery->orderBy('id')->first();
 
         if($cekorder != null ){
-
-            Order::where('kdMenu', $request->input('idBarang'))
-                ->where('idMeja', $request->input('noMeja'))
-                ->where('stsPrintOrder', 0)  
-                ->update([
-                'qtyOrder'   => $cekorder->qtyOrder + $request->input('qtyBarang'),
-            ]);
-
-
+            $cekorder->increment('qtyOrder', $request->input('qtyBarang'));
         }else{
             Order::create([
                 'kdMenu'    => $request->input('idBarang'),
@@ -473,16 +472,21 @@ class mejaController extends Controller
            // $terakhir = substr($count->noNota, 11);
            // $kodeBaru = $terakhir + 1  ;
            // $tahun = date('Y');
+           $details = DB::table('tblPenjualanDetail')
+               ->where('noNota', $request->input('noNota'))
+               ->get();
 
            return response()->json([
             'success' => true,
             'message' => 'Transaksi Sudah Tersimpan',
+            'data' => $details,
             ], 200);
         }else{
            // $noNota = $request->input('noNota');
 
+           $dataSet = [];
            try {
-            $exception = DB::transaction(function() use ($request){ 
+            $exception = DB::transaction(function() use ($request, &$dataSet){
                 $post = Penjualan::insert([
                     'noNota'     => $request->input('noNota'),
                     'noMeja'     => $request->input('noMeja'),
@@ -513,7 +517,6 @@ class mejaController extends Controller
         
                 
                 $tmpTrx = DB::table('tblTmp_TransaksiDetail')->where('noMejaTmp', $request->input('noMeja'))->get();
-                $dataSet = [];
                 foreach ($tmpTrx as $s) {
                     $dataSet[] = [
                         'noNota'  => $request->input('noNota'),
@@ -543,6 +546,7 @@ class mejaController extends Controller
                 return response()->json([
                     'success' => true,
                     'message' => 'Post Berhasil Disimpan!',
+                    'data' => $dataSet,
                 ], 200);
             } else {                    
                 DB::rollback();
@@ -664,14 +668,19 @@ class mejaController extends Controller
         
     }
 
-    public function afterPrintOrder($id)
+    public function afterPrintOrder($id, Request $request)
     {
 
         try {
-            $exception = DB::transaction(function() use ($id){
+            $orderIds = $request->input('orderIds');
+            $exception = DB::transaction(function() use ($id, $orderIds){
             //$post = TransaksiDetail::whereId($id)->first();
-                $or = Order::where('idMeja', $id)->update(['stsPrintOrder'     => 1,]);
-                DB::commit();
+                $orders = Order::where('idMeja', $id)
+                    ->where('stsPrintOrder', 0);
+                if (is_array($orderIds)) {
+                    $orders->whereIn('id', $orderIds);
+                }
+                $orders->update(['stsPrintOrder' => 1]);
             });
                 if (is_null($exception)) {
                     $post = Order::join('tblMeja', 'tblOrder.idMeja', '=', 'tblMeja.id')

@@ -4,7 +4,7 @@
     <div ref="printContent"> this is content to print </div>
     <div> this is normal content </div>
     <Printer :content="content">
-      <button>print</button>
+      <button class="btn btn-primary">print</button>
     </Printer>
         <div id="tesp">
             <span>this is normal content</span><br>
@@ -114,9 +114,9 @@
             <span>this is normal content</span><br>
             <span>this is normal content</span><br>
         </div>
-        <button @click="rePrint()">re-print</button>
-        <button @click="print()">print</button>
-        <button @click="buildMessage()">printer</button>
+        <button class="btn btn-primary" @click="rePrint()">re-print</button>
+        <button class="btn btn-primary" @click="print()">print</button>
+        <button class="btn btn-primary" @click="buildMessage()">printer</button>
     </div>
 </template>
 <style>

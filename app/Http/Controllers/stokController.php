@@ -83,6 +83,7 @@ class stokController extends Controller
     public function stokTipis()
     {
         $stk = Inventori::join('tblBarang', 'tblInventori.kdBarang', '=', 'tblBarang.kdBarang')
+                ->where('tblInventori.stkInventori', '<', 20)
                 ->select('tblInventori.*', 'tblBarang.kdBarang', 'tblBarang.nmBarang', 'tblBarang.satuanBarang')
                 ->orderBy('tblInventori.stkInventori', 'ASC')
                 ->get();

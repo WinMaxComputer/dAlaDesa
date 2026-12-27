@@ -45,7 +45,8 @@
 
             <div class="info-box-content">
               <span class="info-box-text">Penjualan Hari Ini</span>
-              <span class="info-box-number">{{notaToday}}</span>
+              <span class="info-box-number">{{totalPenjualanHariIni | currency}}</span>
+              <span class="info-box-text">{{notaToday}} nota</span>
             </div>
             <!-- /.info-box-content -->
           </div>
@@ -69,106 +70,92 @@
       <!-- /.row -->
 
       <div class="row">
-        <div class="col-md-12">
+        <div class="col-md-6">
           <div class="box">
             <div class="box-header with-border">
-              <h3 class="box-title">Monthly Recap Report</h3>
-
-              <div class="box-tools pull-right">
-                <button type="button" class="btn btn-box-tool" data-widget="collapse"><i class="fa fa-minus"></i>
-                </button>
-                <div class="btn-group">
-                  <button type="button" class="btn btn-box-tool dropdown-toggle" data-toggle="dropdown">
-                    <i class="fa fa-wrench"></i></button>
-                  <ul class="dropdown-menu" role="menu">
-                    <li><a href="#">Action</a></li>
-                    <li><a href="#">Another action</a></li>
-                    <li><a href="#">Something else here</a></li>
-                    <li class="divider"></li>
-                    <li><a href="#">Separated link</a></li>
-                  </ul>
-                </div>
-                <button type="button" class="btn btn-box-tool" data-widget="remove"><i class="fa fa-times"></i></button>
-              </div>
+              <h3 class="box-title">Stok Menipis (&lt; 20)</h3>
             </div>
-            <!-- /.box-header -->
             <div class="box-body">
-              <div class="row">
-                
-                <div class="col-md-9">
-                  <p class="text-center">
-                    <strong>Stok Menipis</strong>
-                  </p>
-              
-                  <div class="progress-group" v-for="st in stokT" :key="st.id">
-                    <span class="progress-text">{{st.nmBarang}}</span>
-                    <span class="progress-number"><b>Stok </b>{{st.stkInventori}}</span>
-                    <div class="progress sm">
-                      <div v-if="st.stkInventori < 5" class="progress-bar progress-bar-red" style="width: 95%"></div>
-                      <div v-if="st.stkInventori >= 5 && st.stkInventori <10" class="progress-bar progress-bar-yellow" style="width: 95%"></div>
-                      <div v-if="st.stkInventori >= 10 && st.stkInventori <20" class="progress-bar progress-bar-green" style="width: 95%"></div>
-                    </div>
-                    <span v-if="$session.get('roleID') === 'Admin'">
-                      <button class="btn btn-md btn-success" @click="showModal(kdBarang = st.kdBarang, nmBarang = st.nmBarang)" >
-                          Input Inventori
-                      </button>
-                    </span>
-                  </div>
-
-                  
-                </div>
-                <!-- /.col -->
-              </div>
-              <!-- /.row -->
-            </div>
-            <!-- ./box-body -->
-            <div class="box-footer">
-              <div class="row">
-                <div class="col-sm-3 col-xs-6">
-                  <div class="description-block border-right">
-                    <span class="description-percentage text-green"><i class="fa fa-caret-up"></i> 17%</span>
-                    <h5 class="description-header">$35,210.43</h5>
-                    <span class="description-text">TOTAL REVENUE</span>
-                  </div>
-                  <!-- /.description-block -->
-                </div>
-                <!-- /.col -->
-                <div class="col-sm-3 col-xs-6">
-                  <div class="description-block border-right">
-                    <span class="description-percentage text-yellow"><i class="fa fa-caret-left"></i> 0%</span>
-                    <h5 class="description-header">$10,390.90</h5>
-                    <span class="description-text">TOTAL COST</span>
-                  </div>
-                  <!-- /.description-block -->
-                </div>
-                <!-- /.col -->
-                <div class="col-sm-3 col-xs-6">
-                  <div class="description-block border-right">
-                    <span class="description-percentage text-green"><i class="fa fa-caret-up"></i> 20%</span>
-                    <h5 class="description-header">$24,813.53</h5>
-                    <span class="description-text">TOTAL PROFIT</span>
-                  </div>
-                  <!-- /.description-block -->
-                </div>
-                <!-- /.col -->
-                <div class="col-sm-3 col-xs-6">
-                  <div class="description-block">
-                    <span class="description-percentage text-red"><i class="fa fa-caret-down"></i> 18%</span>
-                    <h5 class="description-header">1200</h5>
-                    <span class="description-text">GOAL COMPLETIONS</span>
-                  </div>
-                  <!-- /.description-block -->
+              <div class="row" style="margin-bottom: 10px;">
+                <div class="col-sm-8">
+                  <input type="search" class="form-control" v-model="stokSearch" placeholder="Cari nama / kode barang">
                 </div>
               </div>
-              <!-- /.row -->
+              <div class="table-responsive">
+                <table class="table table-bordered table-striped">
+                  <thead>
+                    <tr>
+                      <th><button type="button" class="btn btn-link" @click="sortStok('nmBarang')">Nama Barang {{stokSortBy === 'nmBarang' ? (stokSortDesc ? 'desc' : 'asc') : ''}}</button></th>
+                      <th><button type="button" class="btn btn-link" @click="sortStok('stkInventori')">Stok {{stokSortBy === 'stkInventori' ? (stokSortDesc ? 'desc' : 'asc') : ''}}</button></th>
+                      <th>Satuan</th>
+                      <th v-if="$session.get('roleID') === 'Admin'">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="st in paginatedStokT" :key="st.id">
+                      <td>{{st.nmBarang}} <small class="text-muted">({{st.kdBarang}})</small></td>
+                      <td>{{st.stkInventori}}</td>
+                      <td>{{st.satuanBarang}}</td>
+                      <td v-if="$session.get('roleID') === 'Admin'">
+                        <button class="btn btn-sm btn-success" @click="showModal(st.kdBarang, st.nmBarang)">Input Inventori</button>
+                      </td>
+                    </tr>
+                    <tr v-if="stokT.length === 0">
+                      <td :colspan="$session.get('roleID') === 'Admin' ? 4 : 3" class="text-center text-muted">Tidak ada stok menipis.</td>
+                    </tr>
+                    <tr v-else-if="filteredStokT.length === 0">
+                      <td :colspan="$session.get('roleID') === 'Admin' ? 4 : 3" class="text-center text-muted">Barang tidak ditemukan.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="clearfix" v-if="filteredStokT.length > stokPageSize">
+                <span class="text-muted">Halaman {{stokPage}} dari {{stokTotalPages}}</span>
+                <div class="pull-right">
+                  <button type="button" class="btn btn-default btn-sm" @click="stokPage--" :disabled="stokPage <= 1">Sebelumnya</button>
+                  <button type="button" class="btn btn-default btn-sm" @click="stokPage++" :disabled="stokPage >= stokTotalPages">Berikutnya</button>
+                </div>
+              </div>
             </div>
-            <!-- /.box-footer -->
           </div>
-          <!-- /.box -->
         </div>
-        <!-- /.col -->
+
+        <div class="col-md-3 col-sm-6">
+          <div class="box">
+            <div class="box-header with-border">
+              <h3 class="box-title">Makanan Terlaris</h3>
+              <span class="text-muted pull-right">{{periodeTerlaris}}</span>
+            </div>
+            <div class="box-body">
+              <ol class="list-unstyled">
+                <li v-for="(menu, index) in menuMakananTerlaris" :key="menu.kdBarang" class="clearfix" style="margin-bottom: 10px;">
+                  <span>{{index + 1}}. {{menu.nmBarang}}</span>
+                  <strong class="pull-right">{{menu.totalQty}} terjual</strong>
+                </li>
+              </ol>
+              <p v-if="menuMakananTerlaris.length === 0" class="text-muted">Belum ada penjualan makanan bulan ini.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-3 col-sm-6">
+          <div class="box">
+            <div class="box-header with-border">
+              <h3 class="box-title">Minuman Terlaris</h3>
+              <span class="text-muted pull-right">{{periodeTerlaris}}</span>
+            </div>
+            <div class="box-body">
+              <ol class="list-unstyled">
+                <li v-for="(menu, index) in menuMinumanTerlaris" :key="menu.kdBarang" class="clearfix" style="margin-bottom: 10px;">
+                  <span>{{index + 1}}. {{menu.nmBarang}}</span>
+                  <strong class="pull-right">{{menu.totalQty}} terjual</strong>
+                </li>
+              </ol>
+              <p v-if="menuMinumanTerlaris.length === 0" class="text-muted">Belum ada penjualan minuman bulan ini.</p>
+            </div>
+          </div>
+        </div>
       </div>
-      <!-- /.row -->
 
       
       <!-- /.row -->
@@ -222,14 +209,29 @@
 //import foto1 from '../image/logo.png';
   export default {
         data() {
+            const today = new Date();
+            const localDate = [
+              today.getFullYear(),
+              String(today.getMonth() + 1).padStart(2, '0'),
+              String(today.getDate()).padStart(2, '0')
+            ].join('/');
+
             return {
-                tglToday: new Date().toJSON().slice(0,10).replace(/-/g,'/'),
-                tglInv: new Date().toJSON().slice(0,10).replace(/-/g,'/'),
+                tglToday: localDate,
+                tglInv: localDate,
                 image_src: '/image/logo.png',
                 akupansimeja: '',
                 notaToday: '',
+                totalPenjualanHariIni: 0,
                 jumlahuser: '',
+                menuMakananTerlaris: [],
+                menuMinumanTerlaris: [],
                 stokT: [],
+                stokSearch: '',
+                stokSortBy: 'stkInventori',
+                stokSortDesc: false,
+                stokPage: 1,
+                stokPageSize: 5,
                 ModalInputInventori: false,
                 kdBarang:'',
                 nmBarang: '',
@@ -247,7 +249,10 @@
                 this.axios.get(uri).then((response) => {
                         this.akupansimeja = response.data.akupansimeja;
                         this.notaToday = response.data.notaToday;
+                        this.totalPenjualanHariIni = response.data.totalPenjualanHariIni || 0;
                         this.jumlahuser = response.data.jumlahuser;
+                        this.menuMakananTerlaris = response.data.menuMakananTerlaris || [];
+                        this.menuMinumanTerlaris = response.data.menuMinumanTerlaris || [];
                     }).catch(error => {
                       alert('ada yang error');
                 });
@@ -256,14 +261,23 @@
               let uri = '/api/stokkurang';
                 this.axios.get(uri).then((response) => {
                         this.stokT = response.data.data;
+                        this.stokPage = 1;
                     }).catch(error => {
                       alert('ada yang error');
                 });
             },
-            showModal() {
+            showModal(kdBarang, nmBarang) {
+              this.kdBarang = kdBarang;
+              this.nmBarang = nmBarang;
               this.ModalInputInventori = true;
-
-
+            },
+            sortStok(column) {
+              if (this.stokSortBy === column) {
+                this.stokSortDesc = !this.stokSortDesc;
+              } else {
+                this.stokSortBy = column;
+                this.stokSortDesc = false;
+              }
             },
             PostInput() {
                 let uri = `/api/inputInventori`;
@@ -283,6 +297,39 @@
                     alert('ada yang error');
                 });
             },
+        },
+        computed: {
+          filteredStokT() {
+            const query = this.stokSearch.trim().toLowerCase();
+            return this.stokT
+              .filter(item => !query ||
+                String(item.nmBarang).toLowerCase().includes(query) ||
+                String(item.kdBarang).toLowerCase().includes(query))
+              .sort((a, b) => {
+                let comparison;
+                if (this.stokSortBy === 'stkInventori') {
+                  comparison = Number(a.stkInventori) - Number(b.stkInventori);
+                } else {
+                  comparison = String(a.nmBarang).localeCompare(String(b.nmBarang));
+                }
+                return this.stokSortDesc ? -comparison : comparison;
+              });
+          },
+          paginatedStokT() {
+            const start = (this.stokPage - 1) * this.stokPageSize;
+            return this.filteredStokT.slice(start, start + this.stokPageSize);
+          },
+          stokTotalPages() {
+            return Math.max(1, Math.ceil(this.filteredStokT.length / this.stokPageSize));
+          },
+          periodeTerlaris() {
+            return new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+          }
+        },
+        watch: {
+          stokSearch() {
+            this.stokPage = 1;
+          }
         },
         
     }

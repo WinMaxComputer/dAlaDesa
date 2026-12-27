@@ -1,139 +1,88 @@
 <template>
     <div class="card-body">
       <status-login></status-login>
-    <section class="content">
-      <div class="row">
-        <div class="col-md-3">
-          <!-- Profile Image -->
-          <div class="box box-primary">
-            <div class="box-body box-profile">
-
-              <h3 class="profile-username text-center">Meja No. {{post.noMeja}}</h3>
-
-              <p class="text-muted text-center">Max Pax {{post.paxMeja}}</p>
-            </div>
-            <!-- /.box-body -->
-          </div>
-          <!-- /.box -->
-
-          <!-- About Me Box -->
-          <div class="box box-primary">
-            <div class="box-header with-border">
-              <h3 class="box-title">Billing</h3>
-            </div>
-            <!-- /.box-header -->
-            <div class="box-body">
-
-                <p class="text-muted text-center">
-                <date-picker v-model="tglNota" value-type="format" format="YYYY/MM/DD HH:mm:ss"></date-picker>
-                </p>
-                <p class="text-muted text-center">
-                  <div class="input-group">
-                    <span class="input-group-addon">Pelanggan</span>
-                    <select v-model="pelanggan" class="form-control">
-                        <option v-for="pel in pelanggans" :value="pel.nmPelanggan" :key="pel.id">
-                            {{pel.nmPelanggan}}
-                        </option>
-                    </select>
-                    <input type="hidden" class="form-control" v-model="pelanggan" placeholder="Customer">
-                  </div>
-                </p>
-                <p class="text-muted text-center">
-                  <div class="input-group">
-                    <span class="input-group-addon">No Invoice</span>
-                    <input type="text" class="form-control" v-model="noNota" placeholder="No nota" disabled>
-                  </div>
-                  </p>
-                <p class="text-muted text-center">
-                  <div class="input-group">
-                    <span class="input-group-addon">Nm Waiter</span>
-                  <input type="text" class="form-control" v-model="post.name" disabled>
-                  </div>
-                  </p>
-
-                <input type="hidden" class="form-control" :value="subtotal" :name="totalTransaksi" >
-                <h3 class="profile-username text-center">Total {{ Math.floor(subtotal)  || 0 | currency }}</h3>
-                
-                <p class="text-muted text-center">
-                <a href="#" @click="showModalBayar = true" class="btn btn-primary btn-block"><b>Payment</b></a>
-                </p>
-                <p class="text-muted text-center">
-                <a href="#" @click="opensplit(trxs)" class="btn btn-primary btn-block"><b>Split Payment</b></a>
-                </p>
-
-                
-             
-              
-
-            </div>
-            <!-- /.box-body -->
-          </div>
-          <!-- /.box -->
+    <section class="content meja-detail">
+      <div class="detail-heading">
+        <div>
+          <router-link :to="{ name: 'meja' }" class="detail-back"><i class="fa fa-arrow-left" aria-hidden="true"></i> Kembali ke daftar meja</router-link>
+          <p class="detail-eyebrow">PESANAN AKTIF</p>
+          <h1>Meja {{ post.noMeja }}</h1>
+          <p class="detail-muted"><i class="fa fa-user" aria-hidden="true"></i> {{ post.paxMeja }} pax <span aria-hidden="true">&middot;</span> Pelayan: {{ post.name }}</p>
         </div>
-
-
-
-
-        <!-- /.col -->
-        <div class="col-md-9">
-          <div class="box-body">
-                <a @click="showModalMenu = true" class="btn-sm btn-success"><b>Add Menu</b></a>
-                <a @click="showModalMove = true" class="btn-sm btn-success"><b>Pindah Meja</b></a>
-                <!-- <span v-if="adminuser === 'Admin'"> -->
-                  <span v-if=" orders.length == 0 && orders1.length == 0">
-                    <!-- <a  class="btn-sm btn-success disabled" role="button" aria-disabled="true">Print Order</a> -->
-                  </span>
-                  <span v-else>
-                    <!-- <a href="#"  @click="printOrder(id= post.id)" class="btn btn-success" >Print Order</a> -->
-                    <a @click="openOrder(id= post.id)" class="btn-sm btn-success" >Open Print Order</a>
-                    
-                    </span>
-                <!-- </span> -->
-                <router-link :to="{ name: 'meja' }" class="btn-sm btn-success">KEMBALI</router-link>
-                <!-- /.post -->
-          </div>
-          <div class="box box-primary">
-
-            
-
-              
-
-
-              <table class="table table-hover table-bordered">
-                  <thead>
-                  <tr>
-                      <th>Nama </th>
-                      <th>Qty</th>
-                      <th>Harga</th>
-                      <th>Total</th>
-                      <th>AKSI</th>
-                  </tr>
-                  </thead>
-                  <tbody>
-                  <tr v-for="trx in trxs" :key="trx.id">
-                      <td>{{ trx.nmBarangTmp }} </td>
-                      <td>{{ trx.qtyTmp}}</td>
-                      <td>{{ trx.hrgJualTmp | currency }}</td>
-                      <td>{{ trx.totalTmp | currency }}</td>
-                      <td class="text-center">
-                        {{trx.stsPrintOrder}}
-                          <button @click.prevent="PostEditTrx(id = trx.id, kode=trx.kdBarangTmp, meja = trx.noMejaTmp, nama= trx.nmBarangTmp, aksi='ubah')" class="btn-sm btn-warning"><i class="fa fa-pencil"></i></button>
-                          <button @click.prevent="PostDeleteTrx(id = trx.id, kode=trx.kdBarangTmp, meja = trx.noMejaTmp,nama= trx.nmBarangTmp, aksi='hapus')" class="btn-sm btn-danger"><i class="fa fa-trash"></i></button>
-                      </td>
-
-                  </tr>
-                  </tbody>
-              </table>
-
-              
-
-
-          </div>
-        </div>
-        <!-- /.col -->
       </div>
-      <!-- /.row -->
-
+      <div class="row">
+        <div class="col-md-4 col-lg-3 detail-sidebar">
+          <div class="detail-panel detail-billing">
+            <div class="detail-panel-title"><i class="fa fa-file-text-o" aria-hidden="true"></i> Informasi Tagihan</div>
+            <div class="detail-field">
+              <label>Tanggal Nota</label>
+              <date-picker v-model="tglNota" value-type="format" format="YYYY/MM/DD HH:mm:ss" style="width: 100%"></date-picker>
+            </div>
+            <div class="detail-field">
+              <label for="detailCustomer">Pelanggan</label>
+              <select id="detailCustomer" v-model="pelanggan" class="form-control">
+                <option v-for="pel in pelanggans" :key="pel.id" :value="pel.nmPelanggan">{{ pel.nmPelanggan }}</option>
+              </select>
+            </div>
+            <div class="detail-field">
+              <label for="detailInvoice">Nomor Nota</label>
+              <input id="detailInvoice" type="text" class="form-control" v-model="noNota" disabled>
+            </div>
+            <div class="detail-field">
+              <label for="detailWaiter">Pelayan</label>
+              <input id="detailWaiter" type="text" class="form-control" v-model="post.name" disabled>
+            </div>
+            <input type="hidden" class="form-control" :value="subtotal" :name="totalTransaksi">
+            <div class="detail-total">
+              <span>Subtotal pesanan</span>
+              <strong>{{ Math.floor(subtotal) || 0 | currency }}</strong>
+              <small>Sebelum pajak dan diskon</small>
+            </div>
+            <button type="button" class="btn btn-success btn-block detail-pay" @click="showModalBayar = true">
+              <i class="fa fa-credit-card" aria-hidden="true"></i> Pembayaran
+            </button>
+            <button type="button" class="btn btn-default btn-block detail-split" @click="opensplit(trxs)">
+              Split Payment
+            </button>
+          </div>
+        </div>
+        <div class="col-md-8 col-lg-9">
+          <div class="detail-panel detail-orders">
+            <div class="detail-orders-heading">
+              <div>
+                <h2>Daftar Pesanan</h2>
+                <p class="detail-muted">Menu dan jumlah yang dipesan di meja ini.</p>
+              </div>
+              <div class="detail-actions">
+                <button type="button" class="btn btn-success" @click="showModalMenu = true"><i class="fa fa-plus" aria-hidden="true"></i> Tambah Menu</button>
+                <button v-if="orders.length != 0 || orders1.length != 0" type="button" class="btn btn-default" @click="openOrder(post.id)"><i class="fa fa-print" aria-hidden="true"></i> Cetak Order</button>
+                <button type="button" class="btn btn-default" @click="showModalMove = true"><i class="fa fa-exchange" aria-hidden="true"></i> Pindah Meja</button>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-hover detail-table">
+                <thead>
+                  <tr><th>Menu</th><th class="text-right">Qty</th><th class="text-right">Harga</th><th class="text-right">Total</th><th class="text-center">Aksi</th></tr>
+                </thead>
+                <tbody>
+                  <tr v-for="trx in trxs" :key="trx.id">
+                    <td class="detail-menu-name">{{ trx.nmBarangTmp }}</td>
+                    <td class="text-right">{{ trx.qtyTmp }}</td>
+                    <td class="text-right">{{ trx.hrgJualTmp | currency }}</td>
+                    <td class="text-right">{{ trx.totalTmp | currency }}</td>
+                    <td class="text-center detail-row-actions">
+                      {{ trx.stsPrintOrder }}
+                      <button type="button" @click.prevent="PostEditTrx(trx.id, trx.kdBarangTmp, trx.noMejaTmp, trx.nmBarangTmp, trx.qtyTmp)" class="btn btn-default btn-sm" :aria-label="'Ubah qty ' + trx.nmBarangTmp" title="Ubah qty"><i class="fa fa-pencil" aria-hidden="true"></i></button>
+                      <button type="button" @click.prevent="PostDeleteTrx(id = trx.id, kode=trx.kdBarangTmp, meja = trx.noMejaTmp,nama= trx.nmBarangTmp, aksi='hapus')" class="btn btn-danger btn-sm" :aria-label="'Hapus ' + trx.nmBarangTmp" title="Hapus"><i class="fa fa-trash" aria-hidden="true"></i></button>
+                    </td>
+                  </tr>
+                  <tr v-if="trxs.length === 0"><td colspan="5" class="detail-empty">Belum ada menu. Pilih <strong>Tambah Menu</strong> untuk memulai.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
 
 <!-- modal Order start -->
@@ -390,7 +339,7 @@
                       <h4 class="modal-title">Masukkan Jumlah {{ namaWillEdit }}</h4>
                     </div>
                     <div class="col-xs-4" v-if="aksi === 'ubah'">
-                      <input type="text" class="form-control" v-model="newqty" placeholder="new Qty">
+                      <input type="number" min="1" step="1" required class="form-control" v-model.number="newqty" placeholder="new Qty">
                     </div>
                     
                     <!-- /.col -->
@@ -435,7 +384,7 @@
                         <h4 class="modal-title">Masukkan Jumlah {{namaWillEdit}}</h4>
                       </div>
                       <div class="col-xs-4" >
-                        <input type="text" class="form-control" v-model="newqty" placeholder="new Qty">
+                        <input type="number" min="1" step="1" required class="form-control" v-model.number="newqty" placeholder="new Qty">
                       </div>
                       
                       <!-- /.col -->
@@ -464,31 +413,21 @@
             <div class="modal-content">
               <div class="modal-header">
                 <button type="button" class="close" @click="showModalMenu=false">
-                  <span aria-hidden="true">&times;</span>CLOSE
+                  <span aria-hidden="true">&times;</span> Tutup
                 </button>
-                <h4 class="modal-title">Add Menu</h4>
+                <h4 class="modal-title">Tambah Menu</h4>
               </div>
-              <div class="modal-body">
+              <div class="modal-body detail-modal">
+                <div class="detail-field">
+                  <label for="menuSearch">Cari Menu</label>
+                  <input id="menuSearch" type="text" ref="menu" v-model="menu" v-on:keyup="get_menu" class="form-control" placeholder="Ketik nama makanan atau minuman">
+                  <ul v-if="menuss.length" class="list-group detail-menu-results">
+                    <li v-for="menu in menuss" :key="menu.id" class="list-group-item autocomplete-box-li">
+                      <button type="button" class="btn btn-primary detail-menu-option" @click="select_menu(menu)">{{ menu.nmMenu }}</button>
+                    </li>
+                  </ul>
+                </div>
 
-                <!------Tes Select menu ---->
-                <label>Menu cari:</label>
-                  <input type="text" ref="menu" v-model="menu" v-on:keyup="get_menu" class="form-control "  >
-                    
-                      <span v-if="menuss.lenght === 0">
-                      </span>
-                      <span v-else>
-                        <ul class="list-group">
-                          <li v-for="(menu, id) in menuss" @click="select_menu(menu)" :key="menu.id" class="list-group-item autocomplete-box-li">
-                              <!-- {{ id+1 }} -->
-                              {{ menu.nmMenu }}
-                          </li>
-                        </ul>
-                      </span>
-                    
-
-                <!------End Tes ---->
-                
-           
                 <div v-if="post2">
                   <form  @submit.prevent="PostMenu" >
                     <div class="form-group">
@@ -502,27 +441,29 @@
                       <input type="hidden" class="form-control" v-model="post2.nmMenu">
                     </div>
                     <div class="form-group">
-                      <textarea class="form-control" v-model="note" rows="2" placeholder="Note"></textarea>
+                      <label for="menuNote">Catatan</label>
+                      <textarea id="menuNote" class="form-control" v-model="note" rows="2" placeholder="Catatan untuk dapur (opsional)"></textarea>
                     </div>
                     <div class="form-group">
-                      <input type="number" class="form-control" v-model="post2.hargaMenu" placeholder="Harga" @keypress="onlyNumber" required disabled>
+                      <label for="menuPrice">Harga</label>
+                      <input id="menuPrice" type="number" class="form-control" v-model="post2.hargaMenu" placeholder="Harga" @keypress="onlyNumber" required disabled>
                     </div>
                     <div class="form-group">
-                      <input type="number" class="form-control" v-model="qtyBarang" placeholder="Qty" @keypress="onlyNumber" required>
+                      <label for="menuQty">Jumlah</label>
+                      <input id="menuQty" type="number" class="form-control" v-model="qtyBarang" placeholder="Qty" @keypress="onlyNumber" required>
                     </div>
                     <div class="form-group">
-                      <input type="text" class="form-control" :value="(post2.hargaMenu * qtyBarang) || 0" :name="total"  disabled>
+                      <label for="menuTotal">Total</label>
+                      <input id="menuTotal" type="text" class="form-control" :value="(post2.hargaMenu * qtyBarang) || 0" :name="total" disabled>
                     </div>
                     <div class="form-group">
-                    <button type="submit"  class="btn-sm btn-success">Add</button>
+                    <button type="submit" class="btn btn-success"><i class="fa fa-plus" aria-hidden="true"></i> Tambah ke Pesanan</button>
                     </div>
                   </form>
                 </div>
                 <div v-else>
-                  No Selected
+                  Belum ada menu yang dipilih.
                 </div>
-
-
               </div>
             </div>
           </div>
@@ -933,91 +874,86 @@
             <div class="modal-content">
               <div class="modal-header">
                 <button type="button" class="close" @click="showModalBayar=false">
-                  <span aria-hidden="true">&times;</span>CLOSE
+                  <span aria-hidden="true">&times;</span> Tutup
                 </button>
-                <h4 class="modal-title">Add Payment</h4>
+                <h4 class="modal-title">Pembayaran</h4>
               </div>
-              <div class="modal-body">
-                <form  @submit.prevent="PostTransaksi" >
+              <div class="modal-body detail-modal">
+                <form @submit.prevent="PostTransaksi">
                   <input type="hidden" class="form-control" v-model="tglNota" >
-                <input type="hidden" class="form-control" v-model="pelanggan" placeholder="Customer">
-                <input type="hidden" class="form-control" v-model="noNota" placeholder="No nota">
-                <input type="hidden" class="form-control" v-model="subtotal">
-                <input type="hidden" class="form-control" v-model="post.waiterMeja">
+                  <input type="hidden" class="form-control" v-model="pelanggan" placeholder="Customer">
+                  <input type="hidden" class="form-control" v-model="noNota" placeholder="No nota">
+                  <input type="hidden" class="form-control" v-model="subtotal">
+                  <input type="hidden" class="form-control" v-model="post.waiterMeja">
+                  <input type="hidden" class="form-control" v-model="subtotaltp">
+                  <input type="hidden" class="form-control" :value="((subtotal * pajak / 100 + subtotal) - (subtotaltp * diskon / 100)) || 0" :name="totalTransaksiBayar">
 
-                <input type="hidden" class="form-control" v-model="subtotaltp">
-
-                <p class="text-muted text-center">
-                <input type="hidden" class="form-control" :value="((subtotal * pajak / 100 + subtotal) - (subtotaltp * diskon / 100))  || 0 " :name="totalTransaksiBayar"  >
-                <h3 class="profile-username ">Total {{ Math.floor(((subtotal * pajak / 100 + subtotal) - (subtotaltp * diskon / 100)) + ((subtotal * pajak / 100 + subtotal) - (subtotaltp * diskon / 100)) * taxDebit / 100)  || 0 | currency }}</h3>
-                </p>
-
-                <div class="row input-group">
-                <div class="col-xs-4">
-                  <span class="input-group-addon">Tax in %</span>
-                  <input type="number" step=".01" class="form-control " v-model="pajak" placeholder="Tax">
-                  <input type="hidden" class="form-control" :value="(subtotal * pajak / 100 + subtotal)" :name="totalTransaksipjk" >
-                </div>
-                <div class="col-xs-4">
-                  <span class="input-group-addon">Disc in %</span>
-                  <input type="number" step=".01" class="form-control" v-model="diskon" placeholder="Diskon">
-                  <input type="hidden" class="form-control" :value="subtotaltp * diskon / 100" :name="diskon1" >
-                </div>
-              </div>
-              <br>
-                            <select class='form-control' v-model='pembayaran' >
-                                <option value='1' selected>Cash</option>
-                                <option value='2'>Debit</option>
-                                <option value='3'>E-Money</option>
-                            </select>
-                            <br>
-                            <div v-if="pembayaran === '1'">
-                              <div class="input-group">
-                                    <span class="input-group-addon">Rp.</span>
-                                    <input type="number" class="form-control" v-model="totalBayar" placeholder="Bayar" required>
-                                  </div>
-                                  
-                                  <h3 class="profile-username ">Kembali : {{ Math.floor(totalBayar - ((subtotal * pajak / 100 + subtotal) - (subtotaltp * diskon / 100)))  || 0 | currency  }}</h3>
-                                  <p class="text-muted text-center">
-                                  <button type="submit"  class="btn-sm btn-success" v-if="tombolBayar === true" >Bayar</button> 
-                                  <button  @click="printBill(printMe)" class="btn-sm btn-success" >Print Bill</button>               
-                                  </p>
-                            </div>
-                            <div v-else-if="pembayaran === '2'">
-                              <div class="input-group">
-                                    <span class="input-group-addon">Card Carge %</span>
-                                    <input type="number" step=".01" class="form-control" v-model="taxDebit" placeholder="0" >
-                                    <input type="hidden" class="form-control" :value="((subtotal * pajak / 100 + subtotal) - ((subtotal * pajak / 100 + subtotal) * diskon / 100)) * taxDebit / 100 " :name="pajakKartu" >
-                                  </div>
-                                  <p>
-                                  <div class="input-group">
-                                    <span class="input-group-addon">Card No.</span>
-                                    <input type="number" class="form-control" v-model="noDebit" placeholder="No Kartu" >
-                                  </div>
-                                  </p>
-                                  <p>
-                                  <div class="input-group">
-                                    <span class="input-group-addon">Rp.</span>
-                                    <input type="number" class="form-control" v-model="totalBayar" placeholder="Bayar" required>
-                                  </div>
-                                  </p>
-                                  <br>
-                                  <p class="text-muted text-center">
-                                  <button type="submit"  class="btn-sm btn-success" v-if="tombolBayar === true">Bayar</button>       
-                                  <button  @click="printBill(printMe)" class="btn-sm btn-success" >Print Bill</button>               
-                                  </p>
-                            </div>
-                            <div v-else-if="pembayaran === '3'">
-                              Emoney
-                            </div>
-
-               
-              </form>
-
-              
-              
-
-
+                  <div class="detail-payment-total">
+                    <span>Total Pembayaran</span>
+                    <strong>{{ Math.floor(((subtotal * pajak / 100 + subtotal) - (subtotaltp * diskon / 100)) + ((subtotal * pajak / 100 + subtotal) - (subtotaltp * diskon / 100)) * taxDebit / 100) || 0 | currency }}</strong>
+                  </div>
+                  <div class="row">
+                    <div class="col-sm-6">
+                      <div class="form-group">
+                        <label for="paymentTax">Pajak &amp; layanan (%)</label>
+                        <input id="paymentTax" type="number" step=".01" class="form-control" v-model="pajak" placeholder="Pajak">
+                        <input type="hidden" class="form-control" :value="(subtotal * pajak / 100 + subtotal)" :name="totalTransaksipjk">
+                      </div>
+                    </div>
+                    <div class="col-sm-6">
+                      <div class="form-group">
+                        <label for="paymentDiscount">Diskon (%)</label>
+                        <input id="paymentDiscount" type="number" step=".01" class="form-control" v-model="diskon" placeholder="Diskon">
+                        <input type="hidden" class="form-control" :value="subtotaltp * diskon / 100" :name="diskon1">
+                      </div>
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label for="paymentMethod">Metode Pembayaran</label>
+                    <select id="paymentMethod" class="form-control" v-model="pembayaran">
+                      <option value="1">Cash</option>
+                      <option value="2">Debit</option>
+                      <option value="3">E-Money</option>
+                    </select>
+                  </div>
+                  <div v-if="pembayaran === '1'">
+                    <div class="form-group">
+                      <label for="cashAmount">Jumlah Bayar</label>
+                      <div class="input-group">
+                        <span class="input-group-addon">Rp.</span>
+                        <input id="cashAmount" type="number" class="form-control" v-model="totalBayar" placeholder="Bayar" required>
+                      </div>
+                    </div>
+                    <p class="detail-change">Kembalian <strong>{{ Math.floor(totalBayar - ((subtotal * pajak / 100 + subtotal) - (subtotaltp * diskon / 100))) || 0 | currency }}</strong></p>
+                    <div class="detail-payment-actions">
+                      <button type="submit" class="btn btn-success" v-if="tombolBayar === true">Bayar</button>
+                      <button type="button" @click="printBill" class="btn btn-default"><i class="fa fa-print" aria-hidden="true"></i> Print Bill</button>
+                    </div>
+                  </div>
+                  <div v-else-if="pembayaran === '2'">
+                    <div class="form-group">
+                      <label for="cardCharge">Biaya Kartu (%)</label>
+                      <input id="cardCharge" type="number" step=".01" class="form-control" v-model="taxDebit" placeholder="0">
+                      <input type="hidden" class="form-control" :value="((subtotal * pajak / 100 + subtotal) - ((subtotal * pajak / 100 + subtotal) * diskon / 100)) * taxDebit / 100" :name="pajakKartu">
+                    </div>
+                    <div class="form-group">
+                      <label for="cardNumber">Nomor Kartu</label>
+                      <input id="cardNumber" type="number" class="form-control" v-model="noDebit" placeholder="No Kartu">
+                    </div>
+                    <div class="form-group">
+                      <label for="cardAmount">Jumlah Bayar</label>
+                      <div class="input-group">
+                        <span class="input-group-addon">Rp.</span>
+                        <input id="cardAmount" type="number" class="form-control" v-model="totalBayar" placeholder="Bayar" required>
+                      </div>
+                    </div>
+                    <div class="detail-payment-actions">
+                      <button type="submit" class="btn btn-success" v-if="tombolBayar === true">Bayar</button>
+                      <button type="button" @click="printBill" class="btn btn-default"><i class="fa fa-print" aria-hidden="true"></i> Print Bill</button>
+                    </div>
+                  </div>
+                  <div v-else-if="pembayaran === '3'">Emoney</div>
+                </form>
               </div>
             </div>
           </div>
@@ -1033,6 +969,58 @@
     
 
 </template>
+
+<style scoped>
+.meja-detail { padding-top: 20px; }
+.detail-heading { margin-bottom: 22px; }
+.detail-heading h1 { margin: 0 0 7px; color: #1c3028; font-size: 30px; font-weight: 700; }
+.detail-back { display: inline-block; margin-bottom: 18px; color: #397c59; font-weight: 600; }
+.detail-back i { margin-right: 5px; }
+.detail-eyebrow { margin-bottom: 6px; color: #37805d; font-size: 11px; font-weight: 700; letter-spacing: 1.2px; }
+.detail-muted { margin: 0; color: #718078; }
+.detail-muted i { margin-right: 4px; }
+.detail-panel { margin-bottom: 18px; border: 1px solid #e6ede8; border-radius: 12px; background: #fff; box-shadow: 0 3px 14px rgba(27, 55, 39, .04); }
+.detail-billing { padding: 20px; }
+.detail-panel-title { margin-bottom: 20px; color: #243a2d; font-size: 16px; font-weight: 700; }
+.detail-panel-title i { margin-right: 7px; color: #37805d; }
+.detail-field { margin-bottom: 15px; }
+.detail-field label, .detail-modal label { display: block; margin-bottom: 6px; color: #62736a; font-size: 12px; font-weight: 700; }
+.detail-field .form-control, .detail-modal .form-control { border-color: #dfe8e2; border-radius: 7px; box-shadow: none; font-size: 15px; }
+.detail-total { margin: 20px 0 16px; padding: 16px; border-radius: 9px; background: #edf8f1; }
+.detail-total span, .detail-total small { display: block; color: #5f7c69; }
+.detail-total strong { display: block; margin: 5px 0; color: #216f44; font-size: 22px; overflow-wrap: anywhere; }
+.detail-total small { font-size: 11px; }
+.detail-pay, .detail-split { min-height: 40px; border-radius: 7px; font-weight: 600; }
+.detail-orders { padding: 20px; }
+.detail-orders-heading { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 20px; }
+.detail-orders-heading h2 { margin: 0 0 6px; color: #243a2d; font-size: 19px; font-weight: 700; }
+.detail-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.detail-actions .btn { border-radius: 7px; }
+.detail-table { margin-bottom: 0; }
+.detail-table thead th { padding: 12px; border-bottom: 1px solid #e7eee9; color: #75867c; font-size: 12px; white-space: nowrap; }
+.detail-table tbody td { padding: 14px 12px; border-top: 1px solid #eff3f0; vertical-align: middle; }
+.detail-menu-name { color: #2a3d31; font-weight: 600; }
+.detail-row-actions { white-space: nowrap; }
+.detail-row-actions .btn { border-radius: 6px; }
+.detail-empty { padding: 32px 12px !important; color: #718078; text-align: center; }
+.detail-modal { padding: 22px; }
+.detail-menu-results { max-height: 200px; margin: 5px 0 0; overflow-y: auto; }
+.detail-menu-results li { padding: 0; }
+.detail-menu-option { display: block; width: 100%; padding: 10px 12px; text-align: left; }
+.detail-payment-total { margin-bottom: 20px; padding: 16px; border-radius: 9px; background: #edf8f1; }
+.detail-payment-total span { display: block; color: #5f7c69; }
+.detail-payment-total strong { display: block; margin-top: 4px; color: #216f44; font-size: 24px; overflow-wrap: anywhere; }
+.detail-change { display: flex; justify-content: space-between; gap: 12px; padding: 12px; border-radius: 7px; background: #f5f8f6; color: #51685a; }
+.detail-change strong { color: #243a2d; }
+.detail-payment-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.detail-payment-actions .btn { min-width: 115px; border-radius: 7px; }
+@media (max-width: 767px) {
+  .detail-heading h1 { font-size: 25px; }
+  .detail-orders, .detail-billing { padding: 16px; }
+  .detail-actions { width: 100%; }
+  .detail-actions .btn { flex: 1 1 auto; }
+}
+</style>
 
 <style type="text/css">
 .autocomplete-box-li:hover {
@@ -1062,29 +1050,33 @@
         /* width: 90mm; */
         height: auto;
       }
-      #printMe, #printMe * {
+      body[data-print-target="bill"] #printMe,
+      body[data-print-target="bill"] #printMe * {
         visibility: visible;
         font-size: 8pt;
       }
-      #printMeSplit, #printMeSplit * {
+      body[data-print-target="split"] #printMeSplit,
+      body[data-print-target="split"] #printMeSplit * {
         visibility: visible;
         font-size: 8pt;
       }
-      #lastOrder, #lastOrder * {
+      body[data-print-target="bill"] #printMe,
+      body[data-print-target="bill"] #printMe *,
+      body[data-print-target="split"] #printMeSplit,
+      body[data-print-target="split"] #printMeSplit * {
+        font-family: Arial, Helvetica, sans-serif;
+        line-height: 1.25;
+      }
+      body[data-print-target="order"] #lastOrder,
+      body[data-print-target="order"] #lastOrder * {
         visibility: visible;
         font-size: 8pt;
         
       }
 
-      #printMe {
-        position: absolute;
-        left: 0;
-        top: 0;
-        font-size: 8pt;
-        width: 100%;
-        height: 100%;
-      }
-      #printMeSplit {
+      body[data-print-target="bill"] #printMe,
+      body[data-print-target="split"] #printMeSplit,
+      body[data-print-target="order"] #lastOrder {
         position: absolute;
         left: 0;
         top: 0;
@@ -1094,15 +1086,6 @@
       }
       #logono {
         width: 90px;
-      }
-
-      #lastOrder {
-        position: absolute;
-        left: 0;
-        top: 0;
-        font-size: 8pt;
-        width: 100%;
-        height: 100%;
       }
     }
     </style>
@@ -1133,7 +1116,7 @@
               waiters: {},
               statusMeja:{},
               orders:[],
-              orders1:{},
+              orders1:[],
               move1: null,
               post1: null,
               post2: [],
@@ -1489,20 +1472,33 @@
                 this.brg = this.post1 - this.qtyBarang;
             },
             printBill() {
-              //alert('print bill');
-                window.print(printMe);
-                //this.showModalBayar = false
+              this.printSection('bill');
             },
             printBillSplit() {
-              //alert('print bill');
-                window.print(printMeSplit);
-                //this.showModalBayar = false
+              this.printSection('split');
+            },
+            printSection(target) {
+              const body = document.body;
+              const previousTarget = body.getAttribute('data-print-target');
+              body.setAttribute('data-print-target', target);
+              try {
+                window.print();
+              } finally {
+                if (previousTarget === null) {
+                  body.removeAttribute('data-print-target');
+                } else {
+                  body.setAttribute('data-print-target', previousTarget);
+                }
+              }
             },
             openOrder(){
               this.showModalOrder = true;
             },
             printOrder(id) {
                   var printOrder = document.getElementById("lastOrder");
+                  const orderIds = (Array.isArray(this.orders) ? this.orders : [])
+                    .concat(Array.isArray(this.orders1) ? this.orders1 : [])
+                    .map(order => order.id);
                   var WinPrint = window.open('', '', 'width=900,height=650');
                   WinPrint.document.write('<html><head><title>reprint</title><link rel="stylesheet" href="assets/dist/css/AdminLTE.min.css">');
                   WinPrint.document.write('<link rel="stylesheet" href="assets/bower_components/font-awesome/css/font-awesome.min.css">');
@@ -1520,7 +1516,7 @@
                 // window.print(printOrder);
                 // setTimeout(function(){
                   let uri = '/api/afterorderprint/'+ id;
-                  this.axios.post(uri)
+                  this.axios.post(uri, { orderIds })
                       .then((response) => {
                           //this.$router.push({name: 'posts'});
                           this.orders = response.data.data;
@@ -1681,11 +1677,13 @@
               }
             },
 
-            PostEditTrx(id, kode, meja, nama){
+            PostEditTrx(id, kode, meja, nama, qty){
               this.idWillDelete = id;
+              this.aksi = 'ubah';
               this.menuWillEdit = kode;
               this.mejaWillEdit = meja;
               this.namaWillEdit = nama;
+              this.newqty = qty;
               // console.log(id+' dan '+meja);
               if(this.$session.get('roleID') == 'Admin') {
 
@@ -1834,7 +1832,14 @@
                   }).then((response) => {
                           // this.$print(printMe);
                           // response.data.success === true ? this.tombolBayar = false : this.tombolBayar = true;
-                          window.print(printMe)
+                          this.trxs = response.data.data.map((item, index) => ({
+                            id: item.id || index,
+                            nmBarangTmp: item.nmBarang,
+                            qtyTmp: item.qty,
+                            hrgJualTmp: item.hrgJual,
+                            totalTmp: item.total
+                          }));
+                          this.printBill()
                           // this.totalBayar = '';
                           localStorage.removeItem('cartItems');
                           setTimeout(function(){
@@ -1870,7 +1875,7 @@
                 this.axios.post(uri, formData)
                 .then((response) => {
                         //this.$print(printMe);
-                        window.print(printMeSplit);
+                        this.printBillSplit();
                         this.totalBayar = '';
                         setTimeout(() => {    
                           localStorage.setItem('notaSplit', '[]'); 

@@ -9511,14 +9511,24 @@ __webpack_require__.r(__webpack_exports__);
 //import foto1 from '../image/logo.png';
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({
   data: function data() {
+    var today = new Date();
+    var localDate = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('/');
     return {
-      tglToday: new Date().toJSON().slice(0, 10).replace(/-/g, '/'),
-      tglInv: new Date().toJSON().slice(0, 10).replace(/-/g, '/'),
+      tglToday: localDate,
+      tglInv: localDate,
       image_src: '/image/logo.png',
       akupansimeja: '',
       notaToday: '',
+      totalPenjualanHariIni: 0,
       jumlahuser: '',
+      menuMakananTerlaris: [],
+      menuMinumanTerlaris: [],
       stokT: [],
+      stokSearch: '',
+      stokSortBy: 'stkInventori',
+      stokSortDesc: false,
+      stokPage: 1,
+      stokPageSize: 5,
       ModalInputInventori: false,
       kdBarang: '',
       nmBarang: '',
@@ -9536,7 +9546,10 @@ __webpack_require__.r(__webpack_exports__);
       this.axios.get(uri).then(function (response) {
         _this.akupansimeja = response.data.akupansimeja;
         _this.notaToday = response.data.notaToday;
+        _this.totalPenjualanHariIni = response.data.totalPenjualanHariIni || 0;
         _this.jumlahuser = response.data.jumlahuser;
+        _this.menuMakananTerlaris = response.data.menuMakananTerlaris || [];
+        _this.menuMinumanTerlaris = response.data.menuMinumanTerlaris || [];
       })["catch"](function (error) {
         alert('ada yang error');
       });
@@ -9546,12 +9559,23 @@ __webpack_require__.r(__webpack_exports__);
       var uri = '/api/stokkurang';
       this.axios.get(uri).then(function (response) {
         _this2.stokT = response.data.data;
+        _this2.stokPage = 1;
       })["catch"](function (error) {
         alert('ada yang error');
       });
     },
-    showModal: function showModal() {
+    showModal: function showModal(kdBarang, nmBarang) {
+      this.kdBarang = kdBarang;
+      this.nmBarang = nmBarang;
       this.ModalInputInventori = true;
+    },
+    sortStok: function sortStok(column) {
+      if (this.stokSortBy === column) {
+        this.stokSortDesc = !this.stokSortDesc;
+      } else {
+        this.stokSortBy = column;
+        this.stokSortDesc = false;
+      }
     },
     PostInput: function PostInput() {
       var _this3 = this;
@@ -9570,6 +9594,41 @@ __webpack_require__.r(__webpack_exports__);
         //this.validation = error.response.data.data;
         alert('ada yang error');
       });
+    }
+  },
+  computed: {
+    filteredStokT: function filteredStokT() {
+      var _this4 = this;
+      var query = this.stokSearch.trim().toLowerCase();
+      return this.stokT.filter(function (item) {
+        return !query || String(item.nmBarang).toLowerCase().includes(query) || String(item.kdBarang).toLowerCase().includes(query);
+      }).sort(function (a, b) {
+        var comparison;
+        if (_this4.stokSortBy === 'stkInventori') {
+          comparison = Number(a.stkInventori) - Number(b.stkInventori);
+        } else {
+          comparison = String(a.nmBarang).localeCompare(String(b.nmBarang));
+        }
+        return _this4.stokSortDesc ? -comparison : comparison;
+      });
+    },
+    paginatedStokT: function paginatedStokT() {
+      var start = (this.stokPage - 1) * this.stokPageSize;
+      return this.filteredStokT.slice(start, start + this.stokPageSize);
+    },
+    stokTotalPages: function stokTotalPages() {
+      return Math.max(1, Math.ceil(this.filteredStokT.length / this.stokPageSize));
+    },
+    periodeTerlaris: function periodeTerlaris() {
+      return new Date().toLocaleDateString('id-ID', {
+        month: 'long',
+        year: 'numeric'
+      });
+    }
+  },
+  watch: {
+    stokSearch: function stokSearch() {
+      this.stokPage = 1;
     }
   }
 });
@@ -10371,6 +10430,7 @@ __webpack_require__.r(__webpack_exports__);
       var printContent = document.getElementById(printMe);
       var WinPrint = window.open('', '', 'width=900,height=650');
       WinPrint.document.write('<html><head><title>reprint</title><link rel="stylesheet" href="assets/dist/css/AdminLTE.min.css">');
+      WinPrint.document.write('<style>body, body * { font-family: Arial, Helvetica, sans-serif; font-size: 8pt !important; line-height: 1.25; }</style></head><body>');
       // WinPrint.document.write('<link rel="stylesheet" href="assets/bower_components/font-awesome/css/font-awesome.min.css">');
       // WinPrint.document.write('<script type="text/javascript" src="assets/bower_components/jquery/dist/jquery.min.js"></scr' + 'ipt>');
       // WinPrint.document.write('<script src="assets/bower_components/bootstrap/dist/js/bootstrap.min.js"></scr' + 'ipt>');
@@ -10487,90 +10547,42 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
 /* harmony export */ });
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({
-  name: "ActionButtons",
-  data: function data() {
-    return {
-      posts: [],
-      posts1: {},
-      pem: [],
-      showModalPenjualan: false,
-      np: this.data.noNota,
-      sukses: '',
-      adminuser: '',
-      pajakS: '',
-      diskonS: '',
-      totalS: ''
-    };
-  },
-  created: function created() {
-    this.loadData();
-    //this.something()
-    //this.loadDetailPenjualan()
-    this.adminuser = this.$session.get('roleID');
-  },
-  mounted: function mounted() {
-    //this.intervalFetchData1();
-    //this.intervalFetchData();
-    //this.bindings()
-    this.loadData();
-  },
-  methods: {
-    rePrint: function rePrint() {
-      window.print(printMe);
-    },
-    DeletePenjualan: function DeletePenjualan(id) {
-      var _this = this;
-      if (confirm("Do you really want to delete?")) {
-        this.axios["delete"]("/api/hapuspenjualan/".concat(id)).then(function (response) {
-          //this.posts.splice(index, 1);
-          _this.showModalPenjualan = false;
-          _this.loadData();
-        })["catch"](function (error) {
-          alert('system error!');
-        });
-      }
-    },
-    something: function something() {
-      var _this2 = this;
-      return new Promise(function (resolve) {
-        resolve('np:' + _this2.data.noNota);
-      });
-    },
-    loadData: function loadData() {
-      var _this3 = this;
-      var uri = '/api/penjualan';
-      this.axios.get(uri).then(function (response) {
-        _this3.posts = response.data.data;
-      });
-    },
-    loadDetailPenjualan: function loadDetailPenjualan() {
-      var _this4 = this;
-      this.showModalPenjualan = true;
-      var uri = '/api/lapPenjualan';
-      this.axios.post(uri, {
-        startDate: this.data.tglNota,
-        endDate: this.data.tglNota
-      }).then(function (response) {
-        _this4.posts1 = response.data.data;
-        _this4.totalS = response.data.notaSum;
-        _this4.pajakS = response.data.pajakSum;
-        _this4.diskonS = response.data.diskonSum;
-        //alert('Data Ditampilkan');
-        //this.loadDataSorting()
-        //this.loadTotal()
-      });
-    },
-    intervalFetchData: function intervalFetchData() {
-      var _this5 = this;
-      setInterval(function () {
-        _this5.loadData();
-      }, 3000);
-    }
-  },
+  name: 'ActionButtons',
   props: {
     data: {
       type: Object,
       required: true
+    }
+  },
+  data: function data() {
+    return {
+      posts: [],
+      showModalPenjualan: false,
+      loading: false,
+      error: '',
+      pajakS: 0,
+      diskonS: 0,
+      totalS: 0
+    };
+  },
+  methods: {
+    loadDetailPenjualan: function loadDetailPenjualan() {
+      var _this = this;
+      this.showModalPenjualan = true;
+      this.loading = true;
+      this.error = '';
+      this.axios.post('/api/lapPenjualanHarian', {
+        tanggal: this.data.tglNota
+      }).then(function (response) {
+        _this.posts = response.data.data;
+        _this.totalS = response.data.notaSum;
+        _this.pajakS = response.data.pajakSum;
+        _this.diskonS = response.data.diskonSum;
+      })["catch"](function () {
+        _this.error = 'Gagal memuat detail penjualan. Tutup dan coba kembali.';
+      }).then(function () {
+        _this.loading = false;
+      });
     }
   }
 });
@@ -11073,10 +11085,8 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _andresouzaabreu_vue_data_table__WEBPACK_IMPORTED_MODULE_2___default = /*#__PURE__*/__webpack_require__.n(_andresouzaabreu_vue_data_table__WEBPACK_IMPORTED_MODULE_2__);
 /* harmony import */ var vue2_datepicker__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! vue2-datepicker */ "./node_modules/vue2-datepicker/index.esm.js");
 /* harmony import */ var vue2_datepicker_index_css__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! vue2-datepicker/index.css */ "./node_modules/vue2-datepicker/index.css");
-/* harmony import */ var vue_single_select__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! vue-single-select */ "./node_modules/vue-single-select/dist/index.js");
-/* harmony import */ var vue_html_to_paper__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! vue-html-to-paper */ "./node_modules/vue-html-to-paper/dist/index.js");
-/* harmony import */ var _componentAksi_vue__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ./componentAksi.vue */ "./resources/js/components/laporan/componentAksi.vue");
-
+/* harmony import */ var vue_html_to_paper__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! vue-html-to-paper */ "./node_modules/vue-html-to-paper/dist/index.js");
+/* harmony import */ var _componentAksi_vue__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ./componentAksi.vue */ "./resources/js/components/laporan/componentAksi.vue");
 
 
 
@@ -11085,15 +11095,15 @@ __webpack_require__.r(__webpack_exports__);
 
 var options = {
   name: '_blank',
-  specs: ['fullscreen=yes', 'titlebar=yes', 'scrollbars=yes']
+  specs: ['fullscreen=yes', 'titlebar=yes', 'scrollbars=yes'],
+  styles: ['/assets/bower_components/bootstrap/dist/css/bootstrap.min.css']
 };
-vue__WEBPACK_IMPORTED_MODULE_0__["default"].use(vue_html_to_paper__WEBPACK_IMPORTED_MODULE_6__["default"], options);
+vue__WEBPACK_IMPORTED_MODULE_0__["default"].use(vue_html_to_paper__WEBPACK_IMPORTED_MODULE_5__["default"], options);
 
 vue__WEBPACK_IMPORTED_MODULE_0__["default"].component("data-table", (_andresouzaabreu_vue_data_table__WEBPACK_IMPORTED_MODULE_2___default()));
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({
   components: {
-    DatePicker: vue2_datepicker__WEBPACK_IMPORTED_MODULE_3__["default"],
-    VueSingleSelect: vue_single_select__WEBPACK_IMPORTED_MODULE_5__["default"]
+    DatePicker: vue2_datepicker__WEBPACK_IMPORTED_MODULE_3__["default"]
   },
   data: function data() {
     return {
@@ -11103,75 +11113,69 @@ vue__WEBPACK_IMPORTED_MODULE_0__["default"].component("data-table", (_andresouza
       endDate: '',
       typeNotaCari: '0',
       typePelangganCari: 'Cash',
-      ActionButtons: '',
-      validation: null,
+      validation: '',
       pelanggans: [],
-      totalS: [],
-      pajakS: [],
-      diskonS: [],
-      pax: [],
-      //totalSum: '',
-      load: false
+      totalS: 0,
+      pajakS: 0,
+      diskonS: 0,
+      pax: 0,
+      load: false,
+      hasPeriodReport: false
     };
   },
   computed: {
     bindings: function bindings() {
       return {
-        actionMode: "multiple",
-        //name: "ActionButtons",
+        actionMode: 'multiple',
         columns: [{
-          key: "noNota",
-          title: "No Nota",
+          key: 'noNota',
+          title: 'No. Nota',
           sortable: false
         }, {
-          key: "noMeja",
-          title: "No Meja",
+          key: 'noMeja',
+          title: 'No. Meja',
           sortable: false
         }, {
-          key: "pelangganNota",
-          title: "Pelanggan",
+          key: 'pelangganNota',
+          title: 'Pelanggan',
           sortable: false
         }, {
-          key: "tglNota",
-          title: "Tgl Nota",
+          key: 'tglNota',
+          title: 'Tanggal Nota',
           sortable: false
         }, {
-          key: "taxNota",
-          title: "PPn",
+          key: 'taxNota',
+          title: 'PPn',
           sortable: false,
           searchable: false
         }, {
-          key: "diskonNota",
-          title: "Diskon",
+          key: 'diskonNota',
+          title: 'Diskon',
           sortable: false,
           searchable: false
         }, {
-          key: "totalNota",
-          title: "Total",
+          key: 'totalNota',
+          title: 'Total',
           sortable: false,
           searchable: false
         }, {
-          key: "bayarNota",
-          title: "Bayar",
+          key: 'bayarNota',
+          title: 'Dibayar',
           sortable: false,
           searchable: false
         }, {
-          key: "kembalianNota",
-          title: "Kembalian",
+          key: 'kembalianNota',
+          title: 'Kembalian',
           sortable: false,
           searchable: false
         }, {
-          title: "Action",
+          title: 'Aksi',
           sortable: false,
           searchable: false,
-          /* this will make this column appear to the right of the table
-          since its index is greater than others*/
-
-          component: _componentAksi_vue__WEBPACK_IMPORTED_MODULE_7__["default"],
+          component: _componentAksi_vue__WEBPACK_IMPORTED_MODULE_6__["default"],
           index: 100
         }],
         data: this.posts
-        /* other props...*/
       };
     }
   },
@@ -11184,62 +11188,64 @@ vue__WEBPACK_IMPORTED_MODULE_0__["default"].component("data-table", (_andresouza
     this.loadData();
     this.loadPelanggan();
   },
-  mounted: function mounted() {
-    //this.intervalFetchData1();
-    //this.intervalFetchData();
-    //this.bindings()
-    this.loadData();
-  },
   methods: {
+    paymentName: function paymentName(type) {
+      var paymentTypes = {
+        1: 'Cash',
+        2: 'Debit',
+        3: 'E-Money'
+      };
+      return paymentTypes[type] || '-';
+    },
     print: function print() {
-      // Pass the element id here
-      window.print(printMe);
+      this.$htmlToPaper('salesPeriodPrint');
     },
     loadData: function loadData() {
       var _this = this;
-      var uri = '/api/penjualan';
-      this.axios.get(uri).then(function (response) {
+      this.axios.get('/api/penjualan').then(function (response) {
         _this.posts = response.data.data;
+      })["catch"](function () {
+        alert('Gagal memuat daftar penjualan');
       });
     },
     loadPelanggan: function loadPelanggan() {
       var _this2 = this;
-      var uri = '/api/pelanggan';
-      this.axios.get(uri).then(function (response) {
+      this.axios.get('/api/pelanggan').then(function (response) {
         _this2.pelanggans = response.data.data;
+      })["catch"](function () {
+        alert('Gagal memuat daftar pelanggan');
       });
     },
     lapPenjualan: function lapPenjualan() {
       var _this3 = this;
+      if (!this.startDate || !this.endDate) {
+        this.validation = 'Tanggal mulai dan tanggal selesai wajib diisi.';
+        return;
+      }
+      if (this.startDate > this.endDate) {
+        this.validation = 'Tanggal mulai tidak boleh melewati tanggal selesai.';
+        return;
+      }
       this.load = true;
-      var uri = '/api/lapPenjualan';
-      this.axios.post(uri, {
+      this.validation = '';
+      this.axios.post('/api/lapPenjualan', {
         startDate: this.startDate,
         endDate: this.endDate,
         typeNotaCari: this.typeNotaCari,
         typePelangganCari: this.typePelangganCari
       }).then(function (response) {
-        _this3.posts1 = response.data.data;
-        _this3.totalS = response.data.notaSum;
-        _this3.pajakS = response.data.pajakSum;
-        _this3.diskonS = response.data.diskonSum;
-        _this3.pax = response.data.paxSum;
-        //alert('Data Ditampilkan');
-        //this.loadDataSorting()
-        //this.loadTotal()
+        _this3.posts1 = response.data.data || [];
+        _this3.totalS = response.data.notaSum || 0;
+        _this3.pajakS = response.data.pajakSum || 0;
+        _this3.diskonS = response.data.diskonSum || 0;
+        _this3.pax = response.data.paxSum || 0;
+        _this3.hasPeriodReport = true;
+      })["catch"](function () {
+        _this3.validation = 'Gagal memuat laporan penjualan. Silakan coba kembali.';
+      }).then(function () {
         _this3.load = false;
       });
-    },
-    intervalFetchData: function intervalFetchData() {
-      var _this4 = this;
-      setInterval(function () {
-        _this4.loadData();
-      }, 3000);
     }
-    //print () {
-    // Pass the element id here
-    //this.$htmlToPaper('printMe');
-    //}
   }
 });
 
@@ -11466,89 +11472,101 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
 /* harmony export */ });
 /* harmony import */ var vue__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! vue */ "./node_modules/vue/dist/vue.esm.js");
-/* harmony import */ var _andresouzaabreu_vue_data_table_dist_DataTable_css__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! @andresouzaabreu/vue-data-table/dist/DataTable.css */ "./node_modules/@andresouzaabreu/vue-data-table/dist/DataTable.css");
-/* harmony import */ var _andresouzaabreu_vue_data_table__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! @andresouzaabreu/vue-data-table */ "./node_modules/@andresouzaabreu/vue-data-table/dist/DataTable.umd.js");
-/* harmony import */ var _andresouzaabreu_vue_data_table__WEBPACK_IMPORTED_MODULE_2___default = /*#__PURE__*/__webpack_require__.n(_andresouzaabreu_vue_data_table__WEBPACK_IMPORTED_MODULE_2__);
-/* harmony import */ var vue2_datepicker__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! vue2-datepicker */ "./node_modules/vue2-datepicker/index.esm.js");
-/* harmony import */ var vue2_datepicker_index_css__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! vue2-datepicker/index.css */ "./node_modules/vue2-datepicker/index.css");
-/* harmony import */ var vue_single_select__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! vue-single-select */ "./node_modules/vue-single-select/dist/index.js");
-/* harmony import */ var vue_html_to_paper__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! vue-html-to-paper */ "./node_modules/vue-html-to-paper/dist/index.js");
-/* harmony import */ var _componentAksiBulanan_vue__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ./componentAksiBulanan.vue */ "./resources/js/components/laporan/componentAksiBulanan.vue");
+/* harmony import */ var _andresouzaabreu_vue_data_table__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! @andresouzaabreu/vue-data-table */ "./node_modules/@andresouzaabreu/vue-data-table/dist/DataTable.umd.js");
+/* harmony import */ var _andresouzaabreu_vue_data_table__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(_andresouzaabreu_vue_data_table__WEBPACK_IMPORTED_MODULE_1__);
+/* harmony import */ var _andresouzaabreu_vue_data_table_dist_DataTable_css__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! @andresouzaabreu/vue-data-table/dist/DataTable.css */ "./node_modules/@andresouzaabreu/vue-data-table/dist/DataTable.css");
+/* harmony import */ var vue_html_to_paper__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! vue-html-to-paper */ "./node_modules/vue-html-to-paper/dist/index.js");
+/* harmony import */ var _componentAksiBulanan_vue__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./componentAksiBulanan.vue */ "./resources/js/components/laporan/componentAksiBulanan.vue");
+function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (o) { return typeof o; } : function (o) { return o && "function" == typeof Symbol && o.constructor === Symbol && o !== Symbol.prototype ? "symbol" : typeof o; }, _typeof(o); }
+function ownKeys(e, r) { var t = Object.keys(e); if (Object.getOwnPropertySymbols) { var o = Object.getOwnPropertySymbols(e); r && (o = o.filter(function (r) { return Object.getOwnPropertyDescriptor(e, r).enumerable; })), t.push.apply(t, o); } return t; }
+function _objectSpread(e) { for (var r = 1; r < arguments.length; r++) { var t = null != arguments[r] ? arguments[r] : {}; r % 2 ? ownKeys(Object(t), !0).forEach(function (r) { _defineProperty(e, r, t[r]); }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(t)) : ownKeys(Object(t)).forEach(function (r) { Object.defineProperty(e, r, Object.getOwnPropertyDescriptor(t, r)); }); } return e; }
+function _defineProperty(e, r, t) { return (r = _toPropertyKey(r)) in e ? Object.defineProperty(e, r, { value: t, enumerable: !0, configurable: !0, writable: !0 }) : e[r] = t, e; }
+function _toPropertyKey(t) { var i = _toPrimitive(t, "string"); return "symbol" == _typeof(i) ? i : i + ""; }
+function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e = t[Symbol.toPrimitive]; if (void 0 !== e) { var i = e.call(t, r || "default"); if ("object" != _typeof(i)) return i; throw new TypeError("@@toPrimitive must return a primitive value."); } return ("string" === r ? String : Number)(t); }
 
 
 
 
 
-
-
-var options = {
-  name: '_blank',
-  specs: ['fullscreen=yes', 'titlebar=yes', 'scrollbars=yes']
-};
-vue__WEBPACK_IMPORTED_MODULE_0__["default"].use(vue_html_to_paper__WEBPACK_IMPORTED_MODULE_6__["default"], options);
-
-vue__WEBPACK_IMPORTED_MODULE_0__["default"].component("data-table", (_andresouzaabreu_vue_data_table__WEBPACK_IMPORTED_MODULE_2___default()));
+vue__WEBPACK_IMPORTED_MODULE_0__["default"].use(vue_html_to_paper__WEBPACK_IMPORTED_MODULE_3__["default"]);
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({
   components: {
-    DatePicker: vue2_datepicker__WEBPACK_IMPORTED_MODULE_3__["default"],
-    VueSingleSelect: vue_single_select__WEBPACK_IMPORTED_MODULE_5__["default"]
+    DataTable: (_andresouzaabreu_vue_data_table__WEBPACK_IMPORTED_MODULE_1___default()),
+    ActionButtons: _componentAksiBulanan_vue__WEBPACK_IMPORTED_MODULE_4__["default"]
   },
   data: function data() {
+    var now = new Date();
     return {
       posts: [],
       posts1: [],
-      startDate: '',
-      endDate: '',
-      ActionButtons: '',
-      validation: null,
-      //actionTriggered: null,
-      totalS: [],
-      pajakS: [],
-      diskonS: [],
-      chargeS: [],
-      pax: []
-      //totalSum: '',
+      monthNames: ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'],
+      selectedMonth: now.getMonth() + 1,
+      selectedYear: now.getFullYear(),
+      reportPeriod: '',
+      totalS: 0,
+      jumlahNota: 0,
+      pajakS: 0,
+      diskonS: 0,
+      chargeS: 0,
+      pax: 0,
+      loading: false,
+      allLoading: false,
+      allError: '',
+      error: '',
+      hasReport: false
     };
   },
   computed: {
     bindings: function bindings() {
       return {
-        actionMode: "multiple",
-        //name: "ActionButtons",
+        actionMode: 'multiple',
         columns: [{
-          key: "tglNota",
-          title: "Tgl",
+          key: 'tglNota',
+          title: 'Tanggal',
           sortable: false
         }, {
-          key: "ppn",
-          title: "PPn",
+          key: 'jumlahNota',
+          title: 'Jumlah Nota',
           sortable: false
         }, {
-          key: "diskon",
-          title: "Diskon",
+          key: 'pax',
+          title: 'Pax',
           sortable: false
         }, {
-          key: "charge",
-          title: "Charge",
+          key: 'ppnFormatted',
+          title: 'PPn',
           sortable: false,
           searchable: false
         }, {
-          key: "total",
-          title: "Total",
+          key: 'diskonFormatted',
+          title: 'Diskon',
           sortable: false,
           searchable: false
         }, {
-          title: "Action",
+          key: 'chargeFormatted',
+          title: 'Charge',
+          sortable: false,
+          searchable: false
+        }, {
+          key: 'totalFormatted',
+          title: 'Total Penjualan',
+          sortable: false,
+          searchable: false
+        }, {
+          title: 'Aksi',
           sortable: false,
           searchable: false,
-          /* this will make this column appear to the right of the table
-          since its index is greater than others*/
-
-          component: _componentAksiBulanan_vue__WEBPACK_IMPORTED_MODULE_7__["default"],
+          component: _componentAksiBulanan_vue__WEBPACK_IMPORTED_MODULE_4__["default"],
           index: 100
         }],
-        data: this.posts
-        /* other props...*/
+        data: this.posts.map(function (hari) {
+          return _objectSpread(_objectSpread({}, hari), {}, {
+            ppnFormatted: vue__WEBPACK_IMPORTED_MODULE_0__["default"].filter('currency')(hari.ppn),
+            diskonFormatted: vue__WEBPACK_IMPORTED_MODULE_0__["default"].filter('currency')(hari.diskon),
+            chargeFormatted: vue__WEBPACK_IMPORTED_MODULE_0__["default"].filter('currency')(hari.charge),
+            totalFormatted: vue__WEBPACK_IMPORTED_MODULE_0__["default"].filter('currency')(hari.total)
+          });
+        })
       };
     }
   },
@@ -11560,52 +11578,60 @@ vue__WEBPACK_IMPORTED_MODULE_0__["default"].component("data-table", (_andresouza
   created: function created() {
     this.loadData();
   },
-  mounted: function mounted() {
-    //this.intervalFetchData1();
-    //this.intervalFetchData();
-    //this.bindings()
-    this.loadData();
-  },
   methods: {
-    print: function print() {
-      // Pass the element id here
-      window.print(printMe);
-    },
     loadData: function loadData() {
       var _this = this;
-      var uri = '/api/penjualanbulanan';
-      this.axios.get(uri).then(function (response) {
+      this.allLoading = true;
+      this.allError = '';
+      this.axios.get('/api/penjualanbulanan').then(function (response) {
         _this.posts = response.data.data;
+      })["catch"](function () {
+        _this.allError = 'Gagal memuat laporan penjualan. Muat ulang halaman untuk mencoba kembali.';
+      }).then(function () {
+        _this.allLoading = false;
       });
     },
     lapPenjualan: function lapPenjualan() {
       var _this2 = this;
-      var uri = '/api/lapPenjualanBulanan';
-      this.axios.post(uri, {
-        startDate: this.startDate,
-        endDate: this.endDate
+      var month = Number(this.selectedMonth);
+      var year = Number(this.selectedYear);
+      if (!Number.isInteger(month) || month < 1 || month > 12 || !Number.isInteger(year) || year < 1000 || year > 9999) {
+        this.error = 'Pilih bulan dan tahun yang valid.';
+        return;
+      }
+      var monthNumber = String(month).padStart(2, '0');
+      var lastDay = new Date(year, month, 0).getDate();
+      var startDate = "".concat(year, "/").concat(monthNumber, "/01");
+      var endDate = "".concat(year, "/").concat(monthNumber, "/").concat(lastDay);
+      var reportPeriod = "".concat(this.monthNames[month - 1], " ").concat(year);
+      this.loading = true;
+      this.error = '';
+      this.hasReport = false;
+      this.axios.post('/api/lapPenjualanBulanan', {
+        startDate: startDate,
+        endDate: endDate
       }).then(function (response) {
         _this2.posts1 = response.data.data;
         _this2.totalS = response.data.notaSum;
+        _this2.jumlahNota = response.data.jumlahNota;
         _this2.pajakS = response.data.pajakSum;
         _this2.diskonS = response.data.diskonSum;
         _this2.chargeS = response.data.chargeSum;
         _this2.pax = response.data.paxSum;
-        //alert('Data Ditampilkan');
-        //this.loadDataSorting()
-        //this.loadTotal()
+        _this2.reportPeriod = reportPeriod;
+        _this2.hasReport = true;
+      })["catch"](function () {
+        _this2.error = 'Gagal memuat laporan penjualan. Silakan coba kembali.';
+      }).then(function () {
+        _this2.loading = false;
       });
     },
-    intervalFetchData: function intervalFetchData() {
-      var _this3 = this;
-      setInterval(function () {
-        _this3.loadData();
-      }, 3000);
+    print: function print() {
+      this.$htmlToPaper('monthlySalesPrint', {
+        styles: ['/assets/bower_components/bootstrap/dist/css/bootstrap.min.css'],
+        windowTitle: 'Laporan Penjualan Bulanan'
+      });
     }
-    //print () {
-    // Pass the element id here
-    //this.$htmlToPaper('printMe');
-    //}
   }
 });
 
@@ -11794,7 +11820,7 @@ __webpack_require__.r(__webpack_exports__);
       waiters: {},
       statusMeja: {},
       orders: [],
-      orders1: {},
+      orders1: [],
       move1: null,
       post1: null,
       post2: [],
@@ -12158,14 +12184,24 @@ __webpack_require__.r(__webpack_exports__);
       this.brg = this.post1 - this.qtyBarang;
     },
     printBill: function printBill() {
-      //alert('print bill');
-      window.print(printMe);
-      //this.showModalBayar = false
+      this.printSection('bill');
     },
     printBillSplit: function printBillSplit() {
-      //alert('print bill');
-      window.print(printMeSplit);
-      //this.showModalBayar = false
+      this.printSection('split');
+    },
+    printSection: function printSection(target) {
+      var body = document.body;
+      var previousTarget = body.getAttribute('data-print-target');
+      body.setAttribute('data-print-target', target);
+      try {
+        window.print();
+      } finally {
+        if (previousTarget === null) {
+          body.removeAttribute('data-print-target');
+        } else {
+          body.setAttribute('data-print-target', previousTarget);
+        }
+      }
     },
     openOrder: function openOrder() {
       this.showModalOrder = true;
@@ -12173,6 +12209,9 @@ __webpack_require__.r(__webpack_exports__);
     printOrder: function printOrder(id) {
       var _this4 = this;
       var printOrder = document.getElementById("lastOrder");
+      var orderIds = (Array.isArray(this.orders) ? this.orders : []).concat(Array.isArray(this.orders1) ? this.orders1 : []).map(function (order) {
+        return order.id;
+      });
       var WinPrint = window.open('', '', 'width=900,height=650');
       WinPrint.document.write('<html><head><title>reprint</title><link rel="stylesheet" href="assets/dist/css/AdminLTE.min.css">');
       WinPrint.document.write('<link rel="stylesheet" href="assets/bower_components/font-awesome/css/font-awesome.min.css">');
@@ -12192,7 +12231,9 @@ __webpack_require__.r(__webpack_exports__);
       // window.print(printOrder);
       // setTimeout(function(){
       var uri = '/api/afterorderprint/' + id;
-      this.axios.post(uri).then(function (response) {
+      this.axios.post(uri, {
+        orderIds: orderIds
+      }).then(function (response) {
         //this.$router.push({name: 'posts'});
         _this4.orders = response.data.data;
         _this4.ListOrder();
@@ -12356,12 +12397,14 @@ __webpack_require__.r(__webpack_exports__);
         this.showModalAuth = true;
       }
     },
-    PostEditTrx: function PostEditTrx(id, kode, meja, nama) {
+    PostEditTrx: function PostEditTrx(id, kode, meja, nama, qty) {
       var _this15 = this;
       this.idWillDelete = id;
+      this.aksi = 'ubah';
       this.menuWillEdit = kode;
       this.mejaWillEdit = meja;
       this.namaWillEdit = nama;
+      this.newqty = qty;
       // console.log(id+' dan '+meja);
       if (this.$session.get('roleID') == 'Admin') {
         this.showModalEdit = true;
@@ -12467,6 +12510,7 @@ __webpack_require__.r(__webpack_exports__);
       });
     },
     PostTransaksi: function PostTransaksi() {
+      var _this19 = this;
       var totalinv = Math.floor(this.subtotal * this.pajak / 100 + this.subtotal - this.subtotaltp * this.diskon / 100) + (this.subtotal * this.pajak / 100 + this.subtotal - this.subtotaltp * this.diskon / 100) * this.taxDebit / 100;
       if (this.totalBayar < totalinv) {
         alert('Jumlah Bayar Kurang Dari Total Invoice');
@@ -12496,7 +12540,16 @@ __webpack_require__.r(__webpack_exports__);
         }).then(function (response) {
           // this.$print(printMe);
           // response.data.success === true ? this.tombolBayar = false : this.tombolBayar = true;
-          window.print(printMe);
+          _this19.trxs = response.data.data.map(function (item, index) {
+            return {
+              id: item.id || index,
+              nmBarangTmp: item.nmBarang,
+              qtyTmp: item.qty,
+              hrgJualTmp: item.hrgJual,
+              totalTmp: item.total
+            };
+          });
+          _this19.printBill();
           // this.totalBayar = '';
           localStorage.removeItem('cartItems');
           setTimeout(function () {
@@ -12515,7 +12568,7 @@ __webpack_require__.r(__webpack_exports__);
     //     }, 3000);    
     // },
     PostSplit: function PostSplit() {
-      var _this19 = this;
+      var _this20 = this;
       var isiform = this.splitNota;
       var gr = this.groupNota;
       var bs = this.totalBayarS;
@@ -12531,11 +12584,11 @@ __webpack_require__.r(__webpack_exports__);
       var uri = '/api/addSplit/store';
       this.axios.post(uri, formData).then(function (response) {
         //this.$print(printMe);
-        window.print(printMeSplit);
-        _this19.totalBayar = '';
+        _this20.printBillSplit();
+        _this20.totalBayar = '';
         setTimeout(function () {
           localStorage.setItem('notaSplit', '[]');
-          _this19.getSplitNota();
+          _this20.getSplitNota();
         }, 10000);
       })["catch"](function (error) {
         alert('error! bro');
@@ -12644,16 +12697,25 @@ __webpack_require__.r(__webpack_exports__);
   data: function data() {
     return {
       posts: [],
-      post: {},
-      waiter: {},
-      waiters: {},
-      showModal: false,
+      tablesLoaded: false,
+      tableFilter: 'all',
+      tableSearch: '',
+      tableFilters: [{
+        value: 'all',
+        label: 'Semua'
+      }, {
+        value: 'empty',
+        label: 'Kosong'
+      }, {
+        value: 'occupied',
+        label: 'Terisi'
+      }],
+      waiter: null,
+      waiters: [],
       showModalCekin: false,
-      selectedItem: undefined,
       showModalAuth: false,
-      status: '1',
       paxMeja: '',
-      my_timer: 0,
+      refreshTimer: null,
       username: 'Supervisor',
       password: '',
       idWillCancel: ''
@@ -12668,121 +12730,108 @@ __webpack_require__.r(__webpack_exports__);
     this.loadData();
     this.loadWaiter();
   },
-  watch: {
-    post: function post() {
-      this.$emit('input', this.post);
+  computed: {
+    emptyCount: function emptyCount() {
+      return this.posts.filter(function (post) {
+        return post.status === '0';
+      }).length;
+    },
+    filteredPosts: function filteredPosts() {
+      var _this = this;
+      var search = this.tableSearch.toLowerCase();
+      return this.posts.filter(function (post) {
+        var isEmpty = post.status === '0';
+        var matchesStatus = _this.tableFilter === 'all' || (_this.tableFilter === 'empty' ? isEmpty : !isEmpty);
+        return matchesStatus && String(post.noMeja).toLowerCase().includes(search);
+      });
     }
   },
-  props: ['value'],
   methods: {
+    openCheckIn: function openCheckIn(id) {
+      this.waiter = null;
+      this.paxMeja = '';
+      this.showModalCekin = id;
+    },
     loadWaiter: function loadWaiter() {
-      var _this = this;
-      var uri = '/api/user/';
-      this.axios.get(uri).then(function (response) {
-        _this.waiters = response.data.data;
+      var _this2 = this;
+      this.axios.get('/api/user/').then(function (response) {
+        _this2.waiters = response.data.data;
+      })["catch"](function () {
+        alert('Gagal memuat daftar pelayan');
       });
     },
-    onlyNumber: function onlyNumber($event) {
-      //console.log($event.keyCode); //keyCodes value
-      var keyCode = $event.keyCode ? $event.keyCode : $event.which;
-      if ((keyCode < 48 || keyCode > 57) && keyCode !== 46) {
-        // 46 is dot
-        $event.preventDefault();
-      }
-    },
     PostCekIn: function PostCekIn() {
-      var _this2 = this;
-      var uri = '/api/meja/cekin/';
-      this.axios.post(uri, {
+      var _this3 = this;
+      this.axios.post('/api/meja/cekin/', {
         idMeja: this.showModalCekin,
         idWaiter: this.waiter.id,
         status: '1',
         paxMeja: this.paxMeja
-      }).then(function (response) {
-        _this2.showModalCekin = false;
-        //alert('sukses cek in')
-        _this2.loadData();
-      })["catch"](function (error) {});
+      }).then(function () {
+        _this3.showModalCekin = false;
+        _this3.waiter = null;
+        _this3.paxMeja = '';
+        _this3.loadData();
+      })["catch"](function () {
+        alert('Gagal check in meja');
+      });
     },
     postAuthCek: function postAuthCek() {
-      var _this3 = this;
-      var uri = '/api/authcek';
-      this.axios.post(uri, {
+      var _this4 = this;
+      this.axios.post('/api/authcek', {
         username: this.username,
         password: this.password
       }).then(function (response) {
-        if (response.data.success === true) {
-          // alert(this.aksi)
-          var id = _this3.idWillCancel;
-          var _uri = '/api/meja/cancelcekin/' + id;
-          _this3.axios.post(_uri, {
-            status: '0'
-          }).then(function (response) {
-            //alert('Cancel cek in')
-            _this3.loadData();
-            _this3.password = '';
-          })["catch"](function (error) {});
-          _this3.showModalAuth = false;
-        } else {
-          alert('you not authorize');
+        if (!response.data.success) {
+          alert('Kata sandi admin tidak valid');
+          return;
         }
-      })["catch"](function (error) {
-        alert('gagal login');
+        _this4.axios.post('/api/meja/cancelcekin/' + _this4.idWillCancel, {
+          status: '0'
+        }).then(function () {
+          _this4.loadData();
+          _this4.showModalAuth = false;
+          _this4.password = '';
+        })["catch"](function () {
+          alert('Gagal membatalkan check in meja');
+        });
+      })["catch"](function () {
+        alert('Gagal memverifikasi kata sandi admin');
       });
     },
     CancelCekIn: function CancelCekIn(id) {
-      var _this4 = this;
-      // prevent non-admin users from cancelling
-      var sessionUser = this.$session.get('user') || {};
-      var role = sessionUser.role || this.$session.get('roleID');
-      if (role !== 'Admin') {
+      var _this5 = this;
+      if (this.$session.get('roleID') !== 'Admin') {
         this.showModalAuth = true;
         this.idWillCancel = id;
         return;
-      } else {
-        console.log('User role:', role); // Debugging line
-        var uri = '/api/meja/cancelcekin/' + id;
-        this.axios.post(uri, {
-          status: '0'
-        }).then(function (response) {
-          //alert('Cancel cek in')
-          _this4.loadData();
-        })["catch"](function (error) {});
       }
-    },
-    PostDelete: function PostDelete(id, index) {
-      var _this5 = this;
-      this.axios["delete"]("/api/meja/".concat(id)).then(function (response) {
-        _this5.posts.splice(index, 1);
-      })["catch"](function (error) {
-        alert('system error!');
+      this.axios.post('/api/meja/cancelcekin/' + id, {
+        status: '0'
+      }).then(function () {
+        _this5.loadData();
+      })["catch"](function () {
+        alert('Gagal membatalkan check in meja');
       });
     },
     loadData: function loadData() {
       var _this6 = this;
-      var uri = '/api/meja';
-      this.axios.get(uri).then(function (response) {
+      this.axios.get('/api/meja').then(function (response) {
         _this6.posts = response.data.data;
+        _this6.tablesLoaded = true;
+      })["catch"](function () {
+        alert('Gagal memuat daftar meja');
       });
-    },
-    intervalFetchData: function intervalFetchData() {
-      var _this7 = this;
-      this.my_timer = setInterval(function () {
-        _this7.loadData();
-      }, 5000);
     }
   },
   mounted: function mounted() {
-    //this.intervalFetchData1();
-    this.intervalFetchData();
-    //this.bindings()
-    //loadData.call(this)
-    //this.loadData()
-    //location.reload();
+    var _this7 = this;
+    this.refreshTimer = setInterval(function () {
+      return _this7.loadData();
+    }, 5000);
   },
   beforeDestroy: function beforeDestroy() {
-    clearInterval(this.my_timer);
-    console.log('sudah bersih');
+    clearInterval(this.refreshTimer);
   }
 });
 
@@ -14799,7 +14848,9 @@ var render = function render() {
     staticClass: "info-box-text"
   }, [_vm._v("Penjualan Hari Ini")]), _vm._v(" "), _c("span", {
     staticClass: "info-box-number"
-  }, [_vm._v(_vm._s(_vm.notaToday))])])])]), _vm._v(" "), _c("div", {
+  }, [_vm._v(_vm._s(_vm._f("currency")(_vm.totalPenjualanHariIni)))]), _vm._v(" "), _c("span", {
+    staticClass: "info-box-text"
+  }, [_vm._v(_vm._s(_vm.notaToday) + " nota")])])])]), _vm._v(" "), _c("div", {
     staticClass: "col-md-3 col-sm-6 col-xs-12"
   }, [_c("div", {
     staticClass: "info-box"
@@ -14812,49 +14863,167 @@ var render = function render() {
   }, [_vm._v(_vm._s(_vm.jumlahuser))])])])])]), _vm._v(" "), _c("div", {
     staticClass: "row"
   }, [_c("div", {
-    staticClass: "col-md-12"
+    staticClass: "col-md-6"
   }, [_c("div", {
     staticClass: "box"
   }, [_vm._m(5), _vm._v(" "), _c("div", {
     staticClass: "box-body"
   }, [_c("div", {
-    staticClass: "row"
+    staticClass: "row",
+    staticStyle: {
+      "margin-bottom": "10px"
+    }
   }, [_c("div", {
-    staticClass: "col-md-9"
-  }, [_vm._m(6), _vm._v(" "), _vm._l(_vm.stokT, function (st) {
-    return _c("div", {
-      key: st.id,
-      staticClass: "progress-group"
-    }, [_c("span", {
-      staticClass: "progress-text"
-    }, [_vm._v(_vm._s(st.nmBarang))]), _vm._v(" "), _c("span", {
-      staticClass: "progress-number"
-    }, [_c("b", [_vm._v("Stok ")]), _vm._v(_vm._s(st.stkInventori))]), _vm._v(" "), _c("div", {
-      staticClass: "progress sm"
-    }, [st.stkInventori < 5 ? _c("div", {
-      staticClass: "progress-bar progress-bar-red",
-      staticStyle: {
-        width: "95%"
+    staticClass: "col-sm-8"
+  }, [_c("input", {
+    directives: [{
+      name: "model",
+      rawName: "v-model",
+      value: _vm.stokSearch,
+      expression: "stokSearch"
+    }],
+    staticClass: "form-control",
+    attrs: {
+      type: "search",
+      placeholder: "Cari nama / kode barang"
+    },
+    domProps: {
+      value: _vm.stokSearch
+    },
+    on: {
+      input: function input($event) {
+        if ($event.target.composing) return;
+        _vm.stokSearch = $event.target.value;
       }
-    }) : _vm._e(), _vm._v(" "), st.stkInventori >= 5 && st.stkInventori < 10 ? _c("div", {
-      staticClass: "progress-bar progress-bar-yellow",
-      staticStyle: {
-        width: "95%"
+    }
+  })])]), _vm._v(" "), _c("div", {
+    staticClass: "table-responsive"
+  }, [_c("table", {
+    staticClass: "table table-bordered table-striped"
+  }, [_c("thead", [_c("tr", [_c("th", [_c("button", {
+    staticClass: "btn btn-link",
+    attrs: {
+      type: "button"
+    },
+    on: {
+      click: function click($event) {
+        return _vm.sortStok("nmBarang");
       }
-    }) : _vm._e(), _vm._v(" "), st.stkInventori >= 10 && st.stkInventori < 20 ? _c("div", {
-      staticClass: "progress-bar progress-bar-green",
-      staticStyle: {
-        width: "95%"
+    }
+  }, [_vm._v("Nama Barang " + _vm._s(_vm.stokSortBy === "nmBarang" ? _vm.stokSortDesc ? "desc" : "asc" : ""))])]), _vm._v(" "), _c("th", [_c("button", {
+    staticClass: "btn btn-link",
+    attrs: {
+      type: "button"
+    },
+    on: {
+      click: function click($event) {
+        return _vm.sortStok("stkInventori");
       }
-    }) : _vm._e()]), _vm._v(" "), _vm.$session.get("roleID") === "Admin" ? _c("span", [_c("button", {
-      staticClass: "btn btn-md btn-success",
+    }
+  }, [_vm._v("Stok " + _vm._s(_vm.stokSortBy === "stkInventori" ? _vm.stokSortDesc ? "desc" : "asc" : ""))])]), _vm._v(" "), _c("th", [_vm._v("Satuan")]), _vm._v(" "), _vm.$session.get("roleID") === "Admin" ? _c("th", [_vm._v("Aksi")]) : _vm._e()])]), _vm._v(" "), _c("tbody", [_vm._l(_vm.paginatedStokT, function (st) {
+    return _c("tr", {
+      key: st.id
+    }, [_c("td", [_vm._v(_vm._s(st.nmBarang) + " "), _c("small", {
+      staticClass: "text-muted"
+    }, [_vm._v("(" + _vm._s(st.kdBarang) + ")")])]), _vm._v(" "), _c("td", [_vm._v(_vm._s(st.stkInventori))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(st.satuanBarang))]), _vm._v(" "), _vm.$session.get("roleID") === "Admin" ? _c("td", [_c("button", {
+      staticClass: "btn btn-sm btn-success",
       on: {
         click: function click($event) {
-          return _vm.showModal(_vm.kdBarang = st.kdBarang, _vm.nmBarang = st.nmBarang);
+          return _vm.showModal(st.kdBarang, st.nmBarang);
         }
       }
-    }, [_vm._v("\n                          Input Inventori\n                      ")])]) : _vm._e()]);
-  })], 2)])]), _vm._v(" "), _vm._m(7)])])])]), _vm._v(" "), _vm.ModalInputInventori ? _c("div", [_c("transition", {
+    }, [_vm._v("Input Inventori")])]) : _vm._e()]);
+  }), _vm._v(" "), _vm.stokT.length === 0 ? _c("tr", [_c("td", {
+    staticClass: "text-center text-muted",
+    attrs: {
+      colspan: _vm.$session.get("roleID") === "Admin" ? 4 : 3
+    }
+  }, [_vm._v("Tidak ada stok menipis.")])]) : _vm.filteredStokT.length === 0 ? _c("tr", [_c("td", {
+    staticClass: "text-center text-muted",
+    attrs: {
+      colspan: _vm.$session.get("roleID") === "Admin" ? 4 : 3
+    }
+  }, [_vm._v("Barang tidak ditemukan.")])]) : _vm._e()], 2)])]), _vm._v(" "), _vm.filteredStokT.length > _vm.stokPageSize ? _c("div", {
+    staticClass: "clearfix"
+  }, [_c("span", {
+    staticClass: "text-muted"
+  }, [_vm._v("Halaman " + _vm._s(_vm.stokPage) + " dari " + _vm._s(_vm.stokTotalPages))]), _vm._v(" "), _c("div", {
+    staticClass: "pull-right"
+  }, [_c("button", {
+    staticClass: "btn btn-default btn-sm",
+    attrs: {
+      type: "button",
+      disabled: _vm.stokPage <= 1
+    },
+    on: {
+      click: function click($event) {
+        _vm.stokPage--;
+      }
+    }
+  }, [_vm._v("Sebelumnya")]), _vm._v(" "), _c("button", {
+    staticClass: "btn btn-default btn-sm",
+    attrs: {
+      type: "button",
+      disabled: _vm.stokPage >= _vm.stokTotalPages
+    },
+    on: {
+      click: function click($event) {
+        _vm.stokPage++;
+      }
+    }
+  }, [_vm._v("Berikutnya")])])]) : _vm._e()])])]), _vm._v(" "), _c("div", {
+    staticClass: "col-md-3 col-sm-6"
+  }, [_c("div", {
+    staticClass: "box"
+  }, [_c("div", {
+    staticClass: "box-header with-border"
+  }, [_c("h3", {
+    staticClass: "box-title"
+  }, [_vm._v("Makanan Terlaris")]), _vm._v(" "), _c("span", {
+    staticClass: "text-muted pull-right"
+  }, [_vm._v(_vm._s(_vm.periodeTerlaris))])]), _vm._v(" "), _c("div", {
+    staticClass: "box-body"
+  }, [_c("ol", {
+    staticClass: "list-unstyled"
+  }, _vm._l(_vm.menuMakananTerlaris, function (menu, index) {
+    return _c("li", {
+      key: menu.kdBarang,
+      staticClass: "clearfix",
+      staticStyle: {
+        "margin-bottom": "10px"
+      }
+    }, [_c("span", [_vm._v(_vm._s(index + 1) + ". " + _vm._s(menu.nmBarang))]), _vm._v(" "), _c("strong", {
+      staticClass: "pull-right"
+    }, [_vm._v(_vm._s(menu.totalQty) + " terjual")])]);
+  }), 0), _vm._v(" "), _vm.menuMakananTerlaris.length === 0 ? _c("p", {
+    staticClass: "text-muted"
+  }, [_vm._v("Belum ada penjualan makanan bulan ini.")]) : _vm._e()])])]), _vm._v(" "), _c("div", {
+    staticClass: "col-md-3 col-sm-6"
+  }, [_c("div", {
+    staticClass: "box"
+  }, [_c("div", {
+    staticClass: "box-header with-border"
+  }, [_c("h3", {
+    staticClass: "box-title"
+  }, [_vm._v("Minuman Terlaris")]), _vm._v(" "), _c("span", {
+    staticClass: "text-muted pull-right"
+  }, [_vm._v(_vm._s(_vm.periodeTerlaris))])]), _vm._v(" "), _c("div", {
+    staticClass: "box-body"
+  }, [_c("ol", {
+    staticClass: "list-unstyled"
+  }, _vm._l(_vm.menuMinumanTerlaris, function (menu, index) {
+    return _c("li", {
+      key: menu.kdBarang,
+      staticClass: "clearfix",
+      staticStyle: {
+        "margin-bottom": "10px"
+      }
+    }, [_c("span", [_vm._v(_vm._s(index + 1) + ". " + _vm._s(menu.nmBarang))]), _vm._v(" "), _c("strong", {
+      staticClass: "pull-right"
+    }, [_vm._v(_vm._s(menu.totalQty) + " terjual")])]);
+  }), 0), _vm._v(" "), _vm.menuMinumanTerlaris.length === 0 ? _c("p", {
+    staticClass: "text-muted"
+  }, [_vm._v("Belum ada penjualan minuman bulan ini.")]) : _vm._e()])])])])]), _vm._v(" "), _vm.ModalInputInventori ? _c("div", [_c("transition", {
     attrs: {
       name: "modal"
     }
@@ -15037,120 +15206,7 @@ var staticRenderFns = [function () {
     staticClass: "box-header with-border"
   }, [_c("h3", {
     staticClass: "box-title"
-  }, [_vm._v("Monthly Recap Report")]), _vm._v(" "), _c("div", {
-    staticClass: "box-tools pull-right"
-  }, [_c("button", {
-    staticClass: "btn btn-box-tool",
-    attrs: {
-      type: "button",
-      "data-widget": "collapse"
-    }
-  }, [_c("i", {
-    staticClass: "fa fa-minus"
-  })]), _vm._v(" "), _c("div", {
-    staticClass: "btn-group"
-  }, [_c("button", {
-    staticClass: "btn btn-box-tool dropdown-toggle",
-    attrs: {
-      type: "button",
-      "data-toggle": "dropdown"
-    }
-  }, [_c("i", {
-    staticClass: "fa fa-wrench"
-  })]), _vm._v(" "), _c("ul", {
-    staticClass: "dropdown-menu",
-    attrs: {
-      role: "menu"
-    }
-  }, [_c("li", [_c("a", {
-    attrs: {
-      href: "#"
-    }
-  }, [_vm._v("Action")])]), _vm._v(" "), _c("li", [_c("a", {
-    attrs: {
-      href: "#"
-    }
-  }, [_vm._v("Another action")])]), _vm._v(" "), _c("li", [_c("a", {
-    attrs: {
-      href: "#"
-    }
-  }, [_vm._v("Something else here")])]), _vm._v(" "), _c("li", {
-    staticClass: "divider"
-  }), _vm._v(" "), _c("li", [_c("a", {
-    attrs: {
-      href: "#"
-    }
-  }, [_vm._v("Separated link")])])])]), _vm._v(" "), _c("button", {
-    staticClass: "btn btn-box-tool",
-    attrs: {
-      type: "button",
-      "data-widget": "remove"
-    }
-  }, [_c("i", {
-    staticClass: "fa fa-times"
-  })])])]);
-}, function () {
-  var _vm = this,
-    _c = _vm._self._c;
-  return _c("p", {
-    staticClass: "text-center"
-  }, [_c("strong", [_vm._v("Stok Menipis")])]);
-}, function () {
-  var _vm = this,
-    _c = _vm._self._c;
-  return _c("div", {
-    staticClass: "box-footer"
-  }, [_c("div", {
-    staticClass: "row"
-  }, [_c("div", {
-    staticClass: "col-sm-3 col-xs-6"
-  }, [_c("div", {
-    staticClass: "description-block border-right"
-  }, [_c("span", {
-    staticClass: "description-percentage text-green"
-  }, [_c("i", {
-    staticClass: "fa fa-caret-up"
-  }), _vm._v(" 17%")]), _vm._v(" "), _c("h5", {
-    staticClass: "description-header"
-  }, [_vm._v("$35,210.43")]), _vm._v(" "), _c("span", {
-    staticClass: "description-text"
-  }, [_vm._v("TOTAL REVENUE")])])]), _vm._v(" "), _c("div", {
-    staticClass: "col-sm-3 col-xs-6"
-  }, [_c("div", {
-    staticClass: "description-block border-right"
-  }, [_c("span", {
-    staticClass: "description-percentage text-yellow"
-  }, [_c("i", {
-    staticClass: "fa fa-caret-left"
-  }), _vm._v(" 0%")]), _vm._v(" "), _c("h5", {
-    staticClass: "description-header"
-  }, [_vm._v("$10,390.90")]), _vm._v(" "), _c("span", {
-    staticClass: "description-text"
-  }, [_vm._v("TOTAL COST")])])]), _vm._v(" "), _c("div", {
-    staticClass: "col-sm-3 col-xs-6"
-  }, [_c("div", {
-    staticClass: "description-block border-right"
-  }, [_c("span", {
-    staticClass: "description-percentage text-green"
-  }, [_c("i", {
-    staticClass: "fa fa-caret-up"
-  }), _vm._v(" 20%")]), _vm._v(" "), _c("h5", {
-    staticClass: "description-header"
-  }, [_vm._v("$24,813.53")]), _vm._v(" "), _c("span", {
-    staticClass: "description-text"
-  }, [_vm._v("TOTAL PROFIT")])])]), _vm._v(" "), _c("div", {
-    staticClass: "col-sm-3 col-xs-6"
-  }, [_c("div", {
-    staticClass: "description-block"
-  }, [_c("span", {
-    staticClass: "description-percentage text-red"
-  }, [_c("i", {
-    staticClass: "fa fa-caret-down"
-  }), _vm._v(" 18%")]), _vm._v(" "), _c("h5", {
-    staticClass: "description-header"
-  }, [_vm._v("1200")]), _vm._v(" "), _c("span", {
-    staticClass: "description-text"
-  }, [_vm._v("GOAL COMPLETIONS")])])])])]);
+  }, [_vm._v("Stok Menipis (< 20)")])]);
 }];
 render._withStripped = true;
 
@@ -15857,7 +15913,7 @@ var render = function render() {
   return _c("h5", {
     staticClass: "box-title"
   }, [_vm._v("\n              Login As " + _vm._s(this.$session.get("user")) + " | Role : " + _vm._s(this.$session.get("roleID")) + "\n              "), _c("button", {
-    staticClass: "btn-sm btn-success",
+    staticClass: "btn btn-sm btn-success",
     attrs: {
       type: "button"
     },
@@ -15899,19 +15955,24 @@ var render = function render() {
     attrs: {
       content: _vm.content
     }
-  }, [_c("button", [_vm._v("print")])]), _vm._v(" "), _vm._m(0), _vm._v(" "), _c("button", {
+  }, [_c("button", {
+    staticClass: "btn btn-primary"
+  }, [_vm._v("print")])]), _vm._v(" "), _vm._m(0), _vm._v(" "), _c("button", {
+    staticClass: "btn btn-primary",
     on: {
       click: function click($event) {
         return _vm.rePrint();
       }
     }
   }, [_vm._v("re-print")]), _vm._v(" "), _c("button", {
+    staticClass: "btn btn-primary",
     on: {
       click: function click($event) {
         return _vm.print();
       }
     }
   }, [_vm._v("print")]), _vm._v(" "), _c("button", {
+    staticClass: "btn btn-primary",
     on: {
       click: function click($event) {
         return _vm.buildMessage();
@@ -16595,6 +16656,11 @@ var render = function render() {
   var _vm = this,
     _c = _vm._self._c;
   return _c("div", [_c("button", {
+    staticClass: "btn btn-primary btn-sm",
+    attrs: {
+      type: "button",
+      "aria-label": "Detail penjualan"
+    },
     on: {
       click: function click($event) {
         return _vm.loadDetailPenjualan();
@@ -16728,7 +16794,7 @@ var render = function render() {
       }
     }
   }, [_c("b", [_vm._v("Re-Print")])]), _vm._v(" "), _c("a", {
-    staticClass: "btn btn-md btn-success",
+    staticClass: "btn btn-md btn-danger",
     attrs: {
       href: "#"
     },
@@ -16764,7 +16830,7 @@ var render = function render() {
       }
     }
   }, [_c("b", [_vm._v("Re-Print")])]), _vm._v(" "), _c("a", {
-    staticClass: "btn btn-md btn-success",
+    staticClass: "btn btn-md btn-danger",
     attrs: {
       href: "#"
     },
@@ -17002,23 +17068,21 @@ var render = function render() {
   var _vm = this,
     _c = _vm._self._c;
   return _c("div", [_c("button", {
+    staticClass: "btn btn-primary btn-sm",
+    attrs: {
+      type: "button"
+    },
     on: {
-      click: function click($event) {
-        return _vm.loadDetailPenjualan();
-      }
+      click: _vm.loadDetailPenjualan
     }
   }, [_c("i", {
     staticClass: "fa fa-eye"
-  })]), _vm._v(" "), _vm.showModalPenjualan ? _c("div", [_c("transition", {
-    attrs: {
-      name: "modal"
-    }
-  }, [_c("div", {
+  }), _vm._v(" Detail\n  ")]), _vm._v(" "), _vm.showModalPenjualan ? _c("div", {
     staticClass: "modal-mask"
   }, [_c("div", {
     staticClass: "modal-wrapper"
   }, [_c("div", {
-    staticClass: "modal-dialog"
+    staticClass: "modal-dialog modal-lg"
   }, [_c("div", {
     staticClass: "modal-content"
   }, [_c("div", {
@@ -17026,7 +17090,8 @@ var render = function render() {
   }, [_c("button", {
     staticClass: "close",
     attrs: {
-      type: "button"
+      type: "button",
+      "aria-label": "Tutup"
     },
     on: {
       click: function click($event) {
@@ -17039,17 +17104,52 @@ var render = function render() {
     }
   }, [_vm._v("×")])]), _vm._v(" "), _c("h4", {
     staticClass: "modal-title"
-  }, [_vm._v("Detail Penjualan")])]), _vm._v(" "), _c("div", {
+  }, [_vm._v("Detail Penjualan - " + _vm._s(_vm.data.tglNota))])]), _vm._v(" "), _c("div", {
     staticClass: "modal-body"
-  }, [_vm._v("\n\n                                    " + _vm._s(_vm.data.tglNota) + "\n                                    "), _c("table", {
-    staticClass: "table table-hover table-bordered"
-  }, [_c("thead", [_c("tr", [_c("th", [_vm._v("No Nota")]), _vm._v(" "), _c("th", [_vm._v("Customer")]), _vm._v(" "), _c("th", [_vm._v("Tgl")]), _vm._v(" "), _c("th", [_vm._v("PPn")]), _vm._v(" "), _c("th", [_vm._v("Diskon")]), _vm._v(" "), _c("th", [_vm._v("Total")])])]), _vm._v(" "), _c("tbody", _vm._l(_vm.posts1, function (post1) {
+  }, [_vm.loading ? _c("p", [_vm._v("Memuat detail penjualan...")]) : _vm.error ? _c("div", {
+    staticClass: "alert alert-danger"
+  }, [_vm._v(_vm._s(_vm.error))]) : _c("div", {
+    staticClass: "table-responsive"
+  }, [_c("table", {
+    staticClass: "table table-hover table-striped"
+  }, [_vm._m(0), _vm._v(" "), _c("tbody", [_vm._l(_vm.posts, function (nota) {
     return _c("tr", {
-      key: post1.id
-    }, [_c("td", [_vm._v(_vm._s(post1.noNota))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(post1.pelangganNota))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(post1.tglNota))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(_vm._f("currency")(post1.taxNota)))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(_vm._f("currency")(post1.diskonNota)))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(_vm._f("currency")(post1.totalNota)))])]);
-  }), 0), _vm._v(" "), _c("tfoot", [_c("tr", [_c("th"), _vm._v(" "), _c("th"), _vm._v(" "), _c("th"), _vm._v(" "), _c("th", [_vm._v(_vm._s(_vm._f("currency")(_vm.pajakS)))]), _vm._v(" "), _c("th", [_vm._v(_vm._s(_vm._f("currency")(_vm.diskonS)))]), _vm._v(" "), _c("th", [_vm._v(_vm._s(_vm._f("currency")(_vm.totalS)))])])])])])])])])])])], 1) : _vm._e()]);
+      key: nota.noNota
+    }, [_c("td", [_vm._v(_vm._s(nota.noNota))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(nota.pelangganNota))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(nota.tglNota))]), _vm._v(" "), _c("td", {
+      staticClass: "text-right"
+    }, [_vm._v(_vm._s(_vm._f("currency")(nota.taxNota)))]), _vm._v(" "), _c("td", {
+      staticClass: "text-right"
+    }, [_vm._v(_vm._s(_vm._f("currency")(nota.diskonNota)))]), _vm._v(" "), _c("td", {
+      staticClass: "text-right"
+    }, [_vm._v(_vm._s(_vm._f("currency")(nota.totalNota)))])]);
+  }), _vm._v(" "), _vm.posts.length === 0 ? _c("tr", [_c("td", {
+    staticClass: "text-center text-muted",
+    attrs: {
+      colspan: "6"
+    }
+  }, [_vm._v("Tidak ada nota pada tanggal ini.")])]) : _vm._e()], 2), _vm._v(" "), _vm.posts.length ? _c("tfoot", [_c("tr", [_c("th", {
+    attrs: {
+      colspan: "3"
+    }
+  }, [_vm._v("Total")]), _vm._v(" "), _c("th", {
+    staticClass: "text-right"
+  }, [_vm._v(_vm._s(_vm._f("currency")(_vm.pajakS)))]), _vm._v(" "), _c("th", {
+    staticClass: "text-right"
+  }, [_vm._v(_vm._s(_vm._f("currency")(_vm.diskonS)))]), _vm._v(" "), _c("th", {
+    staticClass: "text-right"
+  }, [_vm._v(_vm._s(_vm._f("currency")(_vm.totalS)))])])]) : _vm._e()])])])])])])]) : _vm._e()]);
 };
-var staticRenderFns = [];
+var staticRenderFns = [function () {
+  var _vm = this,
+    _c = _vm._self._c;
+  return _c("thead", [_c("tr", [_c("th", [_vm._v("No. Nota")]), _vm._v(" "), _c("th", [_vm._v("Pelanggan")]), _vm._v(" "), _c("th", [_vm._v("Waktu")]), _vm._v(" "), _c("th", {
+    staticClass: "text-right"
+  }, [_vm._v("PPn")]), _vm._v(" "), _c("th", {
+    staticClass: "text-right"
+  }, [_vm._v("Diskon")]), _vm._v(" "), _c("th", {
+    staticClass: "text-right"
+  }, [_vm._v("Total")])])]);
+}];
 render._withStripped = true;
 
 
@@ -17071,6 +17171,11 @@ var render = function render() {
   var _vm = this,
     _c = _vm._self._c;
   return _c("div", [_c("button", {
+    staticClass: "btn btn-primary btn-sm",
+    attrs: {
+      type: "button",
+      "aria-label": "Detail pembelian"
+    },
     on: {
       click: function click($event) {
         return _vm.loadDetailPembelian();
@@ -17121,7 +17226,7 @@ var render = function render() {
   }, [_c("label", [_vm._v("Total : ")]), _vm._v("\n                                        " + _vm._s(_vm._f("currency")(_vm.data.totalNotaPembelian || 0)))]), _vm._v(" "), _c("p", {
     staticClass: "text-muted text-center"
   }), _vm._v(" "), _c("a", {
-    staticClass: "btn btn-md btn-success",
+    staticClass: "btn btn-md btn-danger",
     attrs: {
       href: "#"
     },
@@ -17161,6 +17266,11 @@ var render = function render() {
   var _vm = this,
     _c = _vm._self._c;
   return _c("div", [_c("button", {
+    staticClass: "btn btn-primary btn-sm",
+    attrs: {
+      type: "button",
+      "aria-label": "Detail pembelian"
+    },
     on: {
       click: function click($event) {
         return _vm.loadDetailPembelian();
@@ -17605,27 +17715,29 @@ var render = function render() {
     _c = _vm._self._c;
   return _c("div", {
     staticClass: "card-body"
-  }, [_c("status-login"), _vm._v(" "), _c("h3", [_vm._v("Laporan Penjualan")]), _vm._v(" "), _c("div", {
-    staticClass: "col-md-12"
+  }, [_c("status-login"), _vm._v(" "), _vm._m(0), _vm._v(" "), _c("section", {
+    staticClass: "content"
   }, [_c("div", {
     staticClass: "nav-tabs-custom"
-  }, [_vm._m(0), _vm._v(" "), _c("div", {
+  }, [_vm._m(1), _vm._v(" "), _c("div", {
     staticClass: "tab-content"
   }, [_c("div", {
     staticClass: "active tab-pane",
     attrs: {
-      id: "activity"
+      id: "allSales"
     }
-  }, [_c("div", [_c("data-table", _vm._b({
-    on: {
-      actionTriggered: _vm.ActionButtons
-    }
-  }, "data-table", _vm.bindings, false))], 1)]), _vm._v(" "), _c("div", {
+  }, [_c("div", {
+    staticClass: "box box-primary"
+  }, [_vm._m(2), _vm._v(" "), _c("div", {
+    staticClass: "box-body table-responsive"
+  }, [_c("data-table", _vm._b({}, "data-table", _vm.bindings, false))], 1)])]), _vm._v(" "), _c("div", {
     staticClass: "tab-pane",
     attrs: {
-      id: "timeline"
+      id: "periodSales"
     }
-  }, [_c("div", [_c("form", {
+  }, [_c("div", {
+    staticClass: "box box-default"
+  }, [_vm._m(3), _vm._v(" "), _c("form", {
     on: {
       submit: function submit($event) {
         $event.preventDefault();
@@ -17635,13 +17747,21 @@ var render = function render() {
   }, [_c("div", {
     staticClass: "box-body"
   }, [_c("div", {
-    staticClass: "input-group"
+    staticClass: "row"
   }, [_c("div", {
-    staticClass: "col-md-6"
-  }, [_vm._m(1), _vm._v(" "), _c("date-picker", {
+    staticClass: "col-md-3 col-sm-6"
+  }, [_c("div", {
+    staticClass: "form-group"
+  }, [_c("label", {
     attrs: {
+      "for": "salesStartDate"
+    }
+  }, [_vm._v("Tanggal Mulai")]), _vm._v(" "), _c("date-picker", {
+    attrs: {
+      id: "salesStartDate",
       "value-type": "format",
       format: "YYYY/MM/DD",
+      "input-class": "form-control",
       required: true
     },
     model: {
@@ -17652,13 +17772,19 @@ var render = function render() {
       expression: "startDate"
     }
   })], 1)]), _vm._v(" "), _c("div", {
-    staticClass: "input-group"
+    staticClass: "col-md-3 col-sm-6"
   }, [_c("div", {
-    staticClass: "col-md-6"
-  }, [_vm._m(2), _vm._v(" "), _c("date-picker", {
+    staticClass: "form-group"
+  }, [_c("label", {
     attrs: {
+      "for": "salesEndDate"
+    }
+  }, [_vm._v("Tanggal Selesai")]), _vm._v(" "), _c("date-picker", {
+    attrs: {
+      id: "salesEndDate",
       "value-type": "format",
       format: "YYYY/MM/DD",
+      "input-class": "form-control",
       required: true
     },
     model: {
@@ -17669,10 +17795,14 @@ var render = function render() {
       expression: "endDate"
     }
   })], 1)]), _vm._v(" "), _c("div", {
-    staticClass: "input-group"
+    staticClass: "col-md-3 col-sm-6"
   }, [_c("div", {
-    staticClass: "col-md-6"
-  }, [_vm._m(3), _vm._v(" "), _c("select", {
+    staticClass: "form-group"
+  }, [_c("label", {
+    attrs: {
+      "for": "salesPaymentType"
+    }
+  }, [_vm._v("Jenis Pembayaran")]), _vm._v(" "), _c("select", {
     directives: [{
       name: "model",
       rawName: "v-model",
@@ -17681,6 +17811,7 @@ var render = function render() {
     }],
     staticClass: "form-control",
     attrs: {
+      id: "salesPaymentType",
       required: ""
     },
     on: {
@@ -17696,8 +17827,7 @@ var render = function render() {
     }
   }, [_c("option", {
     attrs: {
-      value: "0",
-      selected: ""
+      value: "0"
     }
   }, [_vm._v("Semua")]), _vm._v(" "), _c("option", {
     attrs: {
@@ -17707,11 +17837,19 @@ var render = function render() {
     attrs: {
       value: "2"
     }
-  }, [_vm._v("Debit")])])])]), _vm._v(" "), _c("div", {
-    staticClass: "input-group"
+  }, [_vm._v("Debit")]), _vm._v(" "), _c("option", {
+    attrs: {
+      value: "3"
+    }
+  }, [_vm._v("E-Money")])])])]), _vm._v(" "), _c("div", {
+    staticClass: "col-md-3 col-sm-6"
   }, [_c("div", {
-    staticClass: "col-md-6"
-  }, [_vm._m(4), _vm._v(" "), _c("select", {
+    staticClass: "form-group"
+  }, [_c("label", {
+    attrs: {
+      "for": "salesCustomer"
+    }
+  }, [_vm._v("Pelanggan")]), _vm._v(" "), _c("select", {
     directives: [{
       name: "model",
       rawName: "v-model",
@@ -17719,6 +17857,9 @@ var render = function render() {
       expression: "typePelangganCari"
     }],
     staticClass: "form-control",
+    attrs: {
+      id: "salesCustomer"
+    },
     on: {
       change: function change($event) {
         var $$selectedVal = Array.prototype.filter.call($event.target.options, function (o) {
@@ -17736,44 +17877,119 @@ var render = function render() {
       domProps: {
         value: pel.nmPelanggan
       }
-    }, [_vm._v("\n                                " + _vm._s(pel.nmPelanggan) + "\n                            ")]);
-  }), 0)])]), _vm._v(" "), _c("br"), _vm._v(" "), _vm._m(5)])]), _vm._v(" "), _vm.load ? _c("span", [_vm._v("Loading...")]) : _vm._e(), _vm._v(" "), _c("table", {
-    staticClass: "table table-hover table-bordered"
-  }, [_vm._m(6), _vm._v(" "), _c("tbody", _vm._l(_vm.posts1, function (post1) {
-    return _c("tr", {
-      key: post1.id
-    }, [_c("td", [_vm._v(_vm._s(post1.noNota))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(post1.pelangganNota))]), _vm._v(" "), _c("td", [post1.typeNota === "1" ? _c("span", [_vm._v("\n                            Cash\n                        ")]) : post1.typeNota === "2" ? _c("span", [_vm._v("\n                            Debit\n                        ")]) : post1.typeNota === "3" ? _c("span", [_vm._v("\n                            E-Money\n                        ")]) : _vm._e()]), _vm._v(" "), _c("td", [_vm._v(_vm._s(post1.tglNota))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(post1.pax))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(_vm._f("currency")(post1.taxNota)))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(_vm._f("currency")(post1.diskonNota)))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(_vm._f("currency")(post1.totalNota)))])]);
-  }), 0), _vm._v(" "), _c("tfoot", [_c("tr", [_c("th"), _vm._v(" "), _c("th"), _vm._v(" "), _c("th"), _vm._v(" "), _c("th"), _vm._v(" "), _c("th", [_vm._v(_vm._s(_vm.pax))]), _vm._v(" "), _c("th", [_vm._v(_vm._s(_vm._f("currency")(_vm.pajakS)))]), _vm._v(" "), _c("th", [_vm._v(_vm._s(_vm._f("currency")(_vm.diskonS)))]), _vm._v(" "), _c("th", [_vm._v(_vm._s(_vm._f("currency")(_vm.totalS)))])])])]), _vm._v(" "), _c("div", {
+    }, [_vm._v("\n                          " + _vm._s(pel.nmPelanggan) + "\n                        ")]);
+  }), 0)])])])]), _vm._v(" "), _c("div", {
+    staticClass: "box-footer"
+  }, [_c("button", {
+    staticClass: "btn btn-success",
     attrs: {
-      id: "printMe",
-      hidden: ""
+      type: "submit",
+      disabled: _vm.load
     }
+  }, [_c("i", {
+    "class": _vm.load ? "fa fa-spinner fa-spin" : "fa fa-search"
+  }), _vm._v("\n                  " + _vm._s(_vm.load ? "Memuat..." : "Tampilkan Laporan") + "\n                ")])])])]), _vm._v(" "), _vm.validation ? _c("div", {
+    staticClass: "alert alert-danger"
+  }, [_vm._v("\n            " + _vm._s(_vm.validation) + "\n          ")]) : _vm._e(), _vm._v(" "), _vm.hasPeriodReport ? _c("div", [_c("div", {
+    staticClass: "row"
   }, [_c("div", {
-    staticClass: "row invoice-info"
-  }, [_vm._v("\n                Laporan penjualan Tgl " + _vm._s(_vm.startDate) + " sd " + _vm._s(_vm.endDate) + "\n            "), _c("table", {
-    staticClass: "table table-striped"
-  }, [_vm._m(7), _vm._v(" "), _c("tbody", [_vm._l(_vm.posts1, function (post1) {
-    return _c("tr", {
-      key: post1.id
-    }, [_c("td", [_vm._v(_vm._s(post1.noNota))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(post1.pelangganNota))]), _vm._v(" "), _c("td", [post1.typeNota === "1" ? _c("span", [_vm._v("\n                            Cash\n                        ")]) : post1.typeNota === "2" ? _c("span", [_vm._v("\n                            Debit\n                        ")]) : post1.typeNota === "3" ? _c("span", [_vm._v("\n                            E-Money\n                        ")]) : _vm._e()]), _vm._v(" "), _c("td", [_vm._v(_vm._s(post1.tglNota))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(post1.noMeja))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(_vm._f("currency")(post1.totalNota)))])]);
-  }), _vm._v(" "), _c("tr", [_c("th"), _vm._v(" "), _c("th"), _vm._v(" "), _c("th"), _vm._v(" "), _c("th"), _vm._v(" "), _c("th"), _vm._v(" "), _c("th", [_vm._v(_vm._s(_vm._f("currency")(_vm.totalS)))])])], 2)])])]), _vm._v(" "), _c("button", {
-    staticClass: "btn btn-primary",
+    staticClass: "col-md-4 col-sm-4"
+  }, [_c("div", {
+    staticClass: "small-box bg-aqua"
+  }, [_c("div", {
+    staticClass: "inner"
+  }, [_c("h3", [_vm._v(_vm._s(_vm.posts1.length))]), _vm._v(" "), _c("p", [_vm._v("Jumlah Nota")])]), _vm._v(" "), _vm._m(4)])]), _vm._v(" "), _c("div", {
+    staticClass: "col-md-4 col-sm-4"
+  }, [_c("div", {
+    staticClass: "small-box bg-yellow"
+  }, [_c("div", {
+    staticClass: "inner"
+  }, [_c("h3", [_vm._v(_vm._s(_vm.pax))]), _vm._v(" "), _c("p", [_vm._v("Total Pax")])]), _vm._v(" "), _vm._m(5)])]), _vm._v(" "), _c("div", {
+    staticClass: "col-md-4 col-sm-4"
+  }, [_c("div", {
+    staticClass: "small-box bg-green"
+  }, [_c("div", {
+    staticClass: "inner"
+  }, [_c("h3", {
+    staticClass: "report-total"
+  }, [_vm._v(_vm._s(_vm._f("currency")(_vm.totalS)))]), _vm._v(" "), _c("p", [_vm._v("Total Penjualan")])]), _vm._v(" "), _vm._m(6)])])]), _vm._v(" "), _c("div", {
+    staticClass: "box box-primary"
+  }, [_c("div", {
+    staticClass: "box-header with-border"
+  }, [_c("h3", {
+    staticClass: "box-title"
+  }, [_vm._v("Hasil Laporan")]), _vm._v(" "), _c("div", {
+    staticClass: "box-tools pull-right"
+  }, [_c("span", {
+    staticClass: "text-muted"
+  }, [_vm._v(_vm._s(_vm.startDate) + " - " + _vm._s(_vm.endDate))]), _vm._v(" "), _vm.posts1.length ? _c("button", {
+    staticClass: "btn btn-primary btn-sm",
     attrs: {
       type: "button"
     },
     on: {
-      click: function click($event) {
-        return _vm.print("printMu");
-      }
+      click: _vm.print
     }
-  }, [_vm._v("Print")])])]), _vm._v(" "), _c("div", {
-    staticClass: "tab-pane",
+  }, [_c("i", {
+    staticClass: "fa fa-print"
+  }), _vm._v(" Cetak\n                  ")]) : _vm._e()])]), _vm._v(" "), _c("div", {
+    staticClass: "box-body table-responsive"
+  }, [_c("table", {
+    staticClass: "table table-hover table-striped"
+  }, [_vm._m(7), _vm._v(" "), _c("tbody", [_vm._l(_vm.posts1, function (post1) {
+    return _c("tr", {
+      key: post1.noNota
+    }, [_c("td", [_vm._v(_vm._s(post1.noNota))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(post1.pelangganNota))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(_vm.paymentName(post1.typeNota)))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(post1.tglNota))]), _vm._v(" "), _c("td", {
+      staticClass: "text-right"
+    }, [_vm._v(_vm._s(post1.pax))]), _vm._v(" "), _c("td", {
+      staticClass: "text-right"
+    }, [_vm._v(_vm._s(_vm._f("currency")(post1.taxNota)))]), _vm._v(" "), _c("td", {
+      staticClass: "text-right"
+    }, [_vm._v(_vm._s(_vm._f("currency")(post1.diskonNota)))]), _vm._v(" "), _c("td", {
+      staticClass: "text-right"
+    }, [_vm._v(_vm._s(_vm._f("currency")(post1.totalNota)))])]);
+  }), _vm._v(" "), _vm.posts1.length === 0 ? _c("tr", [_c("td", {
+    staticClass: "text-center text-muted",
     attrs: {
-      id: "settings"
+      colspan: "8"
     }
-  })])])])], 1);
+  }, [_vm._v("\n                        Tidak ada transaksi pada filter ini.\n                      ")])]) : _vm._e()], 2), _vm._v(" "), _vm.posts1.length ? _c("tfoot", [_c("tr", [_c("th", {
+    attrs: {
+      colspan: "4"
+    }
+  }, [_vm._v("Total")]), _vm._v(" "), _c("th", {
+    staticClass: "text-right"
+  }, [_vm._v(_vm._s(_vm.pax))]), _vm._v(" "), _c("th", {
+    staticClass: "text-right"
+  }, [_vm._v(_vm._s(_vm._f("currency")(_vm.pajakS)))]), _vm._v(" "), _c("th", {
+    staticClass: "text-right"
+  }, [_vm._v(_vm._s(_vm._f("currency")(_vm.diskonS)))]), _vm._v(" "), _c("th", {
+    staticClass: "text-right"
+  }, [_vm._v(_vm._s(_vm._f("currency")(_vm.totalS)))])])]) : _vm._e()])])])]) : !_vm.load && !_vm.validation ? _c("div", {
+    staticClass: "callout callout-info"
+  }, [_vm._v("\n            Pilih rentang tanggal dan filter, lalu tekan "), _c("strong", [_vm._v("Tampilkan Laporan")]), _vm._v(".\n          ")]) : _vm._e(), _vm._v(" "), _c("div", {
+    attrs: {
+      id: "salesPeriodPrint"
+    }
+  }, [_c("h2", [_vm._v("Laporan Penjualan")]), _vm._v(" "), _c("p", [_vm._v("Periode " + _vm._s(_vm.startDate) + " sampai " + _vm._s(_vm.endDate))]), _vm._v(" "), _c("p", [_vm._v("Jenis pembayaran: " + _vm._s(_vm.typeNotaCari) + " | Pelanggan: " + _vm._s(_vm.typePelangganCari))]), _vm._v(" "), _c("table", {
+    staticClass: "table table-bordered"
+  }, [_vm._m(8), _vm._v(" "), _c("tbody", [_vm._l(_vm.posts1, function (post1) {
+    return _c("tr", {
+      key: post1.noNota
+    }, [_c("td", [_vm._v(_vm._s(post1.noNota))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(post1.pelangganNota))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(_vm.paymentName(post1.typeNota)))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(post1.tglNota))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(post1.noMeja))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(post1.pax))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(_vm._f("currency")(post1.taxNota)))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(_vm._f("currency")(post1.diskonNota)))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(_vm._f("currency")(post1.totalNota)))])]);
+  }), _vm._v(" "), _c("tr", [_c("th", {
+    attrs: {
+      colspan: "5"
+    }
+  }, [_vm._v("Total")]), _vm._v(" "), _c("th", [_vm._v(_vm._s(_vm.pax))]), _vm._v(" "), _c("th", [_vm._v(_vm._s(_vm._f("currency")(_vm.pajakS)))]), _vm._v(" "), _c("th", [_vm._v(_vm._s(_vm._f("currency")(_vm.diskonS)))]), _vm._v(" "), _c("th", [_vm._v(_vm._s(_vm._f("currency")(_vm.totalS)))])])], 2)])])])])])])], 1);
 };
 var staticRenderFns = [function () {
+  var _vm = this,
+    _c = _vm._self._c;
+  return _c("section", {
+    staticClass: "content-header"
+  }, [_c("h1", [_vm._v("\n      Laporan Penjualan\n      "), _c("small", [_vm._v("Ringkasan dan pencarian transaksi")])])]);
+}, function () {
   var _vm = this,
     _c = _vm._self._c;
   return _c("ul", {
@@ -17782,71 +17998,77 @@ var staticRenderFns = [function () {
     staticClass: "active"
   }, [_c("a", {
     attrs: {
-      href: "#activity",
+      href: "#allSales",
       "data-toggle": "tab"
     }
-  }, [_vm._v("All Report")])]), _vm._v(" "), _c("li", [_c("a", {
+  }, [_c("i", {
+    staticClass: "fa fa-list"
+  }), _vm._v(" Semua Penjualan\n          ")])]), _vm._v(" "), _c("li", [_c("a", {
     attrs: {
-      href: "#timeline",
+      href: "#periodSales",
       "data-toggle": "tab"
     }
-  }, [_vm._v("Periodik")])]), _vm._v(" "), _c("li", [_c("a", {
-    attrs: {
-      href: "#settings",
-      "data-toggle": "tab"
-    }
-  }, [_vm._v("Settings")])])]);
-}, function () {
-  var _vm = this,
-    _c = _vm._self._c;
-  return _c("label", {
-    staticClass: "control-label"
   }, [_c("i", {
-    staticClass: "fa fa-check"
-  }), _vm._v("Start Date")]);
-}, function () {
-  var _vm = this,
-    _c = _vm._self._c;
-  return _c("label", {
-    staticClass: "control-label"
-  }, [_c("i", {
-    staticClass: "fa fa-check"
-  }), _vm._v("End Date")]);
-}, function () {
-  var _vm = this,
-    _c = _vm._self._c;
-  return _c("label", {
-    staticClass: "control-label"
-  }, [_c("i", {
-    staticClass: "fa fa-check"
-  }), _vm._v("Jenis Pembayaran")]);
-}, function () {
-  var _vm = this,
-    _c = _vm._self._c;
-  return _c("label", {
-    staticClass: "control-label"
-  }, [_c("i", {
-    staticClass: "fa fa-check"
-  }), _vm._v("Pelanggan")]);
+    staticClass: "fa fa-calendar"
+  }), _vm._v(" Berdasarkan Periode\n          ")])])]);
 }, function () {
   var _vm = this,
     _c = _vm._self._c;
   return _c("div", {
-    staticClass: "col-xs-2"
-  }, [_c("button", {
-    staticClass: "btn btn-md btn-success",
-    attrs: {
-      type: "submit"
-    }
-  }, [_vm._v("View Data")])]);
+    staticClass: "box-header with-border"
+  }, [_c("h3", {
+    staticClass: "box-title"
+  }, [_vm._v("Daftar Nota")]), _vm._v(" "), _c("p", {
+    staticClass: "text-muted"
+  }, [_vm._v("Cari dan lihat seluruh transaksi penjualan.")])]);
 }, function () {
   var _vm = this,
     _c = _vm._self._c;
-  return _c("thead", [_c("tr", [_c("th", [_vm._v("No Nota")]), _vm._v(" "), _c("th", [_vm._v("Customer")]), _vm._v(" "), _c("th", [_vm._v("Type Pembayaran")]), _vm._v(" "), _c("th", [_vm._v("Tgl")]), _vm._v(" "), _c("th", [_vm._v("Pax")]), _vm._v(" "), _c("th", [_vm._v("PPn")]), _vm._v(" "), _c("th", [_vm._v("Diskon")]), _vm._v(" "), _c("th", [_vm._v("Total")])])]);
+  return _c("div", {
+    staticClass: "box-header with-border"
+  }, [_c("h3", {
+    staticClass: "box-title"
+  }, [_vm._v("Filter Laporan")])]);
 }, function () {
   var _vm = this,
     _c = _vm._self._c;
-  return _c("thead", [_c("tr", [_c("th", [_vm._v("No Nota")]), _vm._v(" "), _c("th", [_vm._v("Customer")]), _vm._v(" "), _c("th", [_vm._v("Type Pembayaran")]), _vm._v(" "), _c("th", [_vm._v("Tgl")]), _vm._v(" "), _c("th", [_vm._v("Meja")]), _vm._v(" "), _c("th", [_vm._v("Total")])])]);
+  return _c("div", {
+    staticClass: "icon"
+  }, [_c("i", {
+    staticClass: "fa fa-file-text-o"
+  })]);
+}, function () {
+  var _vm = this,
+    _c = _vm._self._c;
+  return _c("div", {
+    staticClass: "icon"
+  }, [_c("i", {
+    staticClass: "fa fa-users"
+  })]);
+}, function () {
+  var _vm = this,
+    _c = _vm._self._c;
+  return _c("div", {
+    staticClass: "icon"
+  }, [_c("i", {
+    staticClass: "fa fa-money"
+  })]);
+}, function () {
+  var _vm = this,
+    _c = _vm._self._c;
+  return _c("thead", [_c("tr", [_c("th", [_vm._v("No. Nota")]), _vm._v(" "), _c("th", [_vm._v("Pelanggan")]), _vm._v(" "), _c("th", [_vm._v("Pembayaran")]), _vm._v(" "), _c("th", [_vm._v("Tanggal")]), _vm._v(" "), _c("th", {
+    staticClass: "text-right"
+  }, [_vm._v("Pax")]), _vm._v(" "), _c("th", {
+    staticClass: "text-right"
+  }, [_vm._v("PPn")]), _vm._v(" "), _c("th", {
+    staticClass: "text-right"
+  }, [_vm._v("Diskon")]), _vm._v(" "), _c("th", {
+    staticClass: "text-right"
+  }, [_vm._v("Total")])])]);
+}, function () {
+  var _vm = this,
+    _c = _vm._self._c;
+  return _c("thead", [_c("tr", [_c("th", [_vm._v("No. Nota")]), _vm._v(" "), _c("th", [_vm._v("Pelanggan")]), _vm._v(" "), _c("th", [_vm._v("Pembayaran")]), _vm._v(" "), _c("th", [_vm._v("Tanggal")]), _vm._v(" "), _c("th", [_vm._v("Meja")]), _vm._v(" "), _c("th", [_vm._v("Pax")]), _vm._v(" "), _c("th", [_vm._v("PPn")]), _vm._v(" "), _c("th", [_vm._v("Diskon")]), _vm._v(" "), _c("th", [_vm._v("Total")])])]);
 }];
 render._withStripped = true;
 
@@ -18155,10 +18377,10 @@ render._withStripped = true;
 
 /***/ },
 
-/***/ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/laporan/laporanPenjualanBulanan.vue?vue&type=template&id=14970bba"
-/*!************************************************************************************************************************************************************************************************************************************************************************************************************!*\
-  !*** ./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/laporan/laporanPenjualanBulanan.vue?vue&type=template&id=14970bba ***!
-  \************************************************************************************************************************************************************************************************************************************************************************************************************/
+/***/ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/laporan/laporanPenjualanBulanan.vue?vue&type=template&id=14970bba&scoped=true"
+/*!************************************************************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/laporan/laporanPenjualanBulanan.vue?vue&type=template&id=14970bba&scoped=true ***!
+  \************************************************************************************************************************************************************************************************************************************************************************************************************************/
 (__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
@@ -18172,100 +18394,242 @@ var render = function render() {
     _c = _vm._self._c;
   return _c("div", {
     staticClass: "card-body"
-  }, [_c("status-login"), _vm._v(" "), _c("h3", [_vm._v("Laporan Penjualan Bulanan")]), _vm._v(" "), _c("div", {
-    staticClass: "col-md-12"
+  }, [_c("status-login"), _vm._v(" "), _vm._m(0), _vm._v(" "), _c("section", {
+    staticClass: "content"
   }, [_c("div", {
     staticClass: "nav-tabs-custom"
-  }, [_vm._m(0), _vm._v(" "), _c("div", {
+  }, [_vm._m(1), _vm._v(" "), _c("div", {
     staticClass: "tab-content"
   }, [_c("div", {
     staticClass: "active tab-pane",
     attrs: {
-      id: "activity"
+      id: "monthlyAllSales"
     }
-  }, [_c("div", [_c("data-table", _vm._b({
-    on: {
-      actionTriggered: _vm.ActionButtons
-    }
-  }, "data-table", _vm.bindings, false))], 1)]), _vm._v(" "), _c("div", {
+  }, [_c("div", {
+    staticClass: "box box-primary"
+  }, [_vm._m(2), _vm._v(" "), _c("div", {
+    staticClass: "box-body table-responsive"
+  }, [_vm.allLoading ? _c("p", [_vm._v("Memuat laporan...")]) : _vm.allError ? _c("div", {
+    staticClass: "alert alert-danger"
+  }, [_vm._v(_vm._s(_vm.allError))]) : _vm.posts.length === 0 ? _c("p", {
+    staticClass: "text-muted"
+  }, [_vm._v("Belum ada data penjualan.")]) : _c("data-table", _vm._b({}, "data-table", _vm.bindings, false))], 1)])]), _vm._v(" "), _c("div", {
     staticClass: "tab-pane",
     attrs: {
-      id: "timeline"
+      id: "monthlyPeriodSales"
     }
-  }, [_c("form", {
+  }, [_c("div", {
+    staticClass: "box box-default"
+  }, [_vm._m(3), _vm._v(" "), _c("form", {
     on: {
       submit: function submit($event) {
         $event.preventDefault();
         return _vm.lapPenjualan.apply(null, arguments);
       }
     }
-  }, [_c("p", {
-    staticClass: "text-muted text-left"
-  }, [_c("label", [_vm._v("Start Date")]), _vm._v(" "), _c("date-picker", {
-    attrs: {
-      "value-type": "format",
-      format: "YYYY/MM/DD",
-      required: true
-    },
-    model: {
-      value: _vm.startDate,
-      callback: function callback($$v) {
-        _vm.startDate = $$v;
-      },
-      expression: "startDate"
-    }
-  })], 1), _vm._v(" "), _c("p", {
-    staticClass: "text-muted text-left"
-  }, [_c("label", [_vm._v("End Date")]), _vm._v(" "), _c("date-picker", {
-    attrs: {
-      "value-type": "format",
-      format: "YYYY/MM/DD",
-      required: true
-    },
-    model: {
-      value: _vm.endDate,
-      callback: function callback($$v) {
-        _vm.endDate = $$v;
-      },
-      expression: "endDate"
-    }
-  })], 1), _vm._v(" "), _vm._m(1)]), _vm._v(" "), _c("table", {
-    staticClass: "table table-hover table-bordered"
-  }, [_vm._m(2), _vm._v(" "), _c("tbody", _vm._l(_vm.posts1, function (post1, key) {
-    return _c("tr", {
-      key: post1.id
-    }, [_c("td", [_vm._v(_vm._s(key + 1))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(post1.tglNota))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(post1.pax))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(_vm._f("currency")(post1.ppn)))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(_vm._f("currency")(post1.diskon)))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(_vm._f("currency")(post1.charge)))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(_vm._f("currency")(post1.total)))])]);
-  }), 0), _vm._v(" "), _c("tfoot", [_c("tr", [_c("th"), _vm._v(" "), _c("th"), _vm._v(" "), _c("th", [_vm._v(_vm._s(_vm.pax))]), _vm._v(" "), _c("th", [_vm._v(_vm._s(_vm._f("currency")(_vm.pajakS)))]), _vm._v(" "), _c("th", [_vm._v(_vm._s(_vm._f("currency")(_vm.diskonS)))]), _vm._v(" "), _c("th", [_vm._v(_vm._s(_vm._f("currency")(_vm.chargeS)))]), _vm._v(" "), _c("th", [_vm._v(_vm._s(_vm._f("currency")(_vm.totalS)))])])])]), _vm._v(" "), _c("div", {
-    attrs: {
-      id: "printMe",
-      hidden: ""
-    }
   }, [_c("div", {
-    staticClass: "row invoice-info"
-  }, [_vm._v("\n                Laporan penjualan Tgl " + _vm._s(_vm.startDate) + " sd " + _vm._s(_vm.endDate) + "\n            "), _c("table", {
-    staticClass: "table table-hover table-bordered"
-  }, [_vm._m(3), _vm._v(" "), _c("tbody", _vm._l(_vm.posts1, function (post1, key) {
-    return _c("tr", {
-      key: post1.id
-    }, [_c("td", [_vm._v(_vm._s(key + 1))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(post1.tglNota))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(post1.pax))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(_vm._f("currency")(post1.ppn)))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(_vm._f("currency")(post1.diskon)))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(_vm._f("currency")(post1.charge)))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(_vm._f("currency")(post1.total)))])]);
-  }), 0), _vm._v(" "), _c("tfoot", [_c("tr", [_c("th"), _vm._v(" "), _c("th"), _vm._v(" "), _c("th", [_vm._v(_vm._s(_vm._f("currency")(_vm.pajakS)))]), _vm._v(" "), _c("th", [_vm._v(_vm._s(_vm._f("currency")(_vm.diskonS)))]), _vm._v(" "), _c("th", [_vm._v(_vm._s(_vm._f("currency")(_vm.chargeS)))]), _vm._v(" "), _c("th", [_vm._v(_vm._s(_vm._f("currency")(_vm.totalS)))])])])])])]), _vm._v(" "), _c("button", {
-    staticClass: "btn btn-primary",
+    staticClass: "box-body"
+  }, [_c("div", {
+    staticClass: "row"
+  }, [_c("div", {
+    staticClass: "col-md-3 col-sm-6"
+  }, [_c("div", {
+    staticClass: "form-group"
+  }, [_c("label", {
+    attrs: {
+      "for": "monthlyMonth"
+    }
+  }, [_vm._v("Bulan")]), _vm._v(" "), _c("select", {
+    directives: [{
+      name: "model",
+      rawName: "v-model.number",
+      value: _vm.selectedMonth,
+      expression: "selectedMonth",
+      modifiers: {
+        number: true
+      }
+    }],
+    staticClass: "form-control",
+    attrs: {
+      id: "monthlyMonth",
+      required: ""
+    },
+    on: {
+      change: function change($event) {
+        var $$selectedVal = Array.prototype.filter.call($event.target.options, function (o) {
+          return o.selected;
+        }).map(function (o) {
+          var val = "_value" in o ? o._value : o.value;
+          return _vm._n(val);
+        });
+        _vm.selectedMonth = $event.target.multiple ? $$selectedVal : $$selectedVal[0];
+      }
+    }
+  }, _vm._l(_vm.monthNames, function (month, index) {
+    return _c("option", {
+      key: month,
+      domProps: {
+        value: index + 1
+      }
+    }, [_vm._v("\n                          " + _vm._s(month) + "\n                        ")]);
+  }), 0)])]), _vm._v(" "), _c("div", {
+    staticClass: "col-md-3 col-sm-6"
+  }, [_c("div", {
+    staticClass: "form-group"
+  }, [_c("label", {
+    attrs: {
+      "for": "monthlyYear"
+    }
+  }, [_vm._v("Tahun")]), _vm._v(" "), _c("input", {
+    directives: [{
+      name: "model",
+      rawName: "v-model.number",
+      value: _vm.selectedYear,
+      expression: "selectedYear",
+      modifiers: {
+        number: true
+      }
+    }],
+    staticClass: "form-control",
+    attrs: {
+      id: "monthlyYear",
+      type: "number",
+      min: "1000",
+      max: "9999",
+      step: "1",
+      required: ""
+    },
+    domProps: {
+      value: _vm.selectedYear
+    },
+    on: {
+      input: function input($event) {
+        if ($event.target.composing) return;
+        _vm.selectedYear = _vm._n($event.target.value);
+      },
+      blur: function blur($event) {
+        return _vm.$forceUpdate();
+      }
+    }
+  })])])])]), _vm._v(" "), _c("div", {
+    staticClass: "box-footer"
+  }, [_c("button", {
+    staticClass: "btn btn-success",
+    attrs: {
+      type: "submit",
+      disabled: _vm.loading
+    }
+  }, [_c("i", {
+    "class": _vm.loading ? "fa fa-spinner fa-spin" : "fa fa-search"
+  }), _vm._v("\n                  " + _vm._s(_vm.loading ? "Memuat..." : "Tampilkan Laporan") + "\n                ")])])])]), _vm._v(" "), _vm.error ? _c("div", {
+    staticClass: "alert alert-danger"
+  }, [_vm._v(_vm._s(_vm.error))]) : _vm._e(), _vm._v(" "), _vm.hasReport ? _c("div", [_c("div", {
+    staticClass: "row"
+  }, [_c("div", {
+    staticClass: "col-md-4 col-sm-4"
+  }, [_c("div", {
+    staticClass: "small-box bg-aqua"
+  }, [_c("div", {
+    staticClass: "inner"
+  }, [_c("h3", [_vm._v(_vm._s(_vm.jumlahNota))]), _c("p", [_vm._v("Jumlah Nota")])]), _vm._v(" "), _vm._m(4)])]), _vm._v(" "), _c("div", {
+    staticClass: "col-md-4 col-sm-4"
+  }, [_c("div", {
+    staticClass: "small-box bg-yellow"
+  }, [_c("div", {
+    staticClass: "inner"
+  }, [_c("h3", [_vm._v(_vm._s(_vm.pax))]), _c("p", [_vm._v("Total Pax")])]), _vm._v(" "), _vm._m(5)])]), _vm._v(" "), _c("div", {
+    staticClass: "col-md-4 col-sm-4"
+  }, [_c("div", {
+    staticClass: "small-box bg-green"
+  }, [_c("div", {
+    staticClass: "inner"
+  }, [_c("h3", {
+    staticClass: "monthly-report-total"
+  }, [_vm._v(_vm._s(_vm._f("currency")(_vm.totalS)))]), _c("p", [_vm._v("Total Penjualan")])]), _vm._v(" "), _vm._m(6)])])]), _vm._v(" "), _c("div", {
+    staticClass: "box box-primary"
+  }, [_c("div", {
+    staticClass: "box-header with-border"
+  }, [_c("h3", {
+    staticClass: "box-title"
+  }, [_vm._v("Rekap Harian")]), _vm._v(" "), _c("div", {
+    staticClass: "box-tools pull-right"
+  }, [_c("span", {
+    staticClass: "text-muted"
+  }, [_vm._v(_vm._s(_vm.reportPeriod))]), _vm._v(" "), _vm.posts1.length ? _c("button", {
+    staticClass: "btn btn-primary btn-sm",
     attrs: {
       type: "button"
     },
     on: {
-      click: function click($event) {
-        return _vm.print("printMu");
+      click: _vm.print
+    }
+  }, [_c("i", {
+    staticClass: "fa fa-print"
+  }), _vm._v(" Cetak\n                  ")]) : _vm._e()])]), _vm._v(" "), _c("div", {
+    staticClass: "box-body table-responsive"
+  }, [_c("table", {
+    staticClass: "table table-hover table-striped"
+  }, [_vm._m(7), _vm._v(" "), _c("tbody", [_vm._l(_vm.posts1, function (hari) {
+    return _c("tr", {
+      key: hari.tglNota
+    }, [_c("td", [_vm._v(_vm._s(hari.tglNota))]), _vm._v(" "), _c("td", {
+      staticClass: "text-right"
+    }, [_vm._v(_vm._s(hari.jumlahNota))]), _vm._v(" "), _c("td", {
+      staticClass: "text-right"
+    }, [_vm._v(_vm._s(hari.pax))]), _vm._v(" "), _c("td", {
+      staticClass: "text-right"
+    }, [_vm._v(_vm._s(_vm._f("currency")(hari.ppn)))]), _vm._v(" "), _c("td", {
+      staticClass: "text-right"
+    }, [_vm._v(_vm._s(_vm._f("currency")(hari.diskon)))]), _vm._v(" "), _c("td", {
+      staticClass: "text-right"
+    }, [_vm._v(_vm._s(_vm._f("currency")(hari.charge)))]), _vm._v(" "), _c("td", {
+      staticClass: "text-right"
+    }, [_vm._v(_vm._s(_vm._f("currency")(hari.total)))]), _vm._v(" "), _c("td", [_c("action-buttons", {
+      attrs: {
+        data: hari
       }
-    }
-  }, [_vm._v("Print")])]), _vm._v(" "), _c("div", {
-    staticClass: "tab-pane",
+    })], 1)]);
+  }), _vm._v(" "), _vm.posts1.length === 0 ? _c("tr", [_c("td", {
+    staticClass: "text-center text-muted",
     attrs: {
-      id: "settings"
+      colspan: "8"
     }
-  })])])])], 1);
+  }, [_vm._v("Tidak ada transaksi pada periode ini.")])]) : _vm._e()], 2), _vm._v(" "), _vm.posts1.length ? _c("tfoot", [_c("tr", [_c("th", [_vm._v("Total")]), _vm._v(" "), _c("th", {
+    staticClass: "text-right"
+  }, [_vm._v(_vm._s(_vm.jumlahNota))]), _vm._v(" "), _c("th", {
+    staticClass: "text-right"
+  }, [_vm._v(_vm._s(_vm.pax))]), _vm._v(" "), _c("th", {
+    staticClass: "text-right"
+  }, [_vm._v(_vm._s(_vm._f("currency")(_vm.pajakS)))]), _vm._v(" "), _c("th", {
+    staticClass: "text-right"
+  }, [_vm._v(_vm._s(_vm._f("currency")(_vm.diskonS)))]), _vm._v(" "), _c("th", {
+    staticClass: "text-right"
+  }, [_vm._v(_vm._s(_vm._f("currency")(_vm.chargeS)))]), _vm._v(" "), _c("th", {
+    staticClass: "text-right"
+  }, [_vm._v(_vm._s(_vm._f("currency")(_vm.totalS)))]), _vm._v(" "), _c("th")])]) : _vm._e()])])])]) : !_vm.loading && !_vm.error ? _c("div", {
+    staticClass: "callout callout-info"
+  }, [_vm._v("\n            Pilih bulan dan tahun, lalu tekan "), _c("strong", [_vm._v("Tampilkan Laporan")]), _vm._v(".\n          ")]) : _vm._e(), _vm._v(" "), _c("div", {
+    staticStyle: {
+      display: "none"
+    },
+    attrs: {
+      id: "monthlySalesPrint"
+    }
+  }, [_c("h2", [_vm._v("Laporan Penjualan Bulanan")]), _vm._v(" "), _c("p", [_vm._v("Periode " + _vm._s(_vm.reportPeriod))]), _vm._v(" "), _c("table", {
+    staticClass: "table table-bordered"
+  }, [_vm._m(8), _vm._v(" "), _c("tbody", [_vm._l(_vm.posts1, function (hari) {
+    return _c("tr", {
+      key: hari.tglNota
+    }, [_c("td", [_vm._v(_vm._s(hari.tglNota))]), _c("td", [_vm._v(_vm._s(hari.jumlahNota))]), _c("td", [_vm._v(_vm._s(hari.pax))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(_vm._f("currency")(hari.ppn)))]), _c("td", [_vm._v(_vm._s(_vm._f("currency")(hari.diskon)))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(_vm._f("currency")(hari.charge)))]), _c("td", [_vm._v(_vm._s(_vm._f("currency")(hari.total)))])]);
+  }), _vm._v(" "), _c("tr", [_c("th", [_vm._v("Total")]), _c("th", [_vm._v(_vm._s(_vm.jumlahNota))]), _c("th", [_vm._v(_vm._s(_vm.pax))]), _c("th", [_vm._v(_vm._s(_vm._f("currency")(_vm.pajakS)))]), _vm._v(" "), _c("th", [_vm._v(_vm._s(_vm._f("currency")(_vm.diskonS)))]), _c("th", [_vm._v(_vm._s(_vm._f("currency")(_vm.chargeS)))]), _c("th", [_vm._v(_vm._s(_vm._f("currency")(_vm.totalS)))])])], 2)])])])])])])], 1);
 };
 var staticRenderFns = [function () {
+  var _vm = this,
+    _c = _vm._self._c;
+  return _c("section", {
+    staticClass: "content-header"
+  }, [_c("h1", [_vm._v("Laporan Penjualan Bulanan "), _c("small", [_vm._v("Rekap penjualan per tanggal")])])]);
+}, function () {
   var _vm = this,
     _c = _vm._self._c;
   return _c("ul", {
@@ -18274,39 +18638,81 @@ var staticRenderFns = [function () {
     staticClass: "active"
   }, [_c("a", {
     attrs: {
-      href: "#activity",
+      href: "#monthlyAllSales",
       "data-toggle": "tab"
     }
-  }, [_vm._v("All Report")])]), _vm._v(" "), _c("li", [_c("a", {
+  }, [_c("i", {
+    staticClass: "fa fa-list"
+  }), _vm._v(" Semua Penjualan")])]), _vm._v(" "), _c("li", [_c("a", {
     attrs: {
-      href: "#timeline",
+      href: "#monthlyPeriodSales",
       "data-toggle": "tab"
     }
-  }, [_vm._v("Periodik")])]), _vm._v(" "), _c("li", [_c("a", {
-    attrs: {
-      href: "#settings",
-      "data-toggle": "tab"
-    }
-  }, [_vm._v("Settings")])])]);
+  }, [_c("i", {
+    staticClass: "fa fa-calendar"
+  }), _vm._v(" Berdasarkan Bulan")])])]);
 }, function () {
   var _vm = this,
     _c = _vm._self._c;
-  return _c("p", {
-    staticClass: "text-muted text-left"
-  }, [_c("button", {
-    staticClass: "btn btn-md btn-success",
-    attrs: {
-      type: "submit"
-    }
-  }, [_vm._v("View Data")])]);
+  return _c("div", {
+    staticClass: "box-header with-border"
+  }, [_c("h3", {
+    staticClass: "box-title"
+  }, [_vm._v("Rekap Harian")]), _vm._v(" "), _c("p", {
+    staticClass: "text-muted"
+  }, [_vm._v("Setiap baris merangkum seluruh nota pada tanggal tersebut.")])]);
 }, function () {
   var _vm = this,
     _c = _vm._self._c;
-  return _c("thead", [_c("tr", [_c("th", [_vm._v("No")]), _vm._v(" "), _c("th", [_vm._v("Tgl")]), _vm._v(" "), _c("th", [_vm._v("Pax")]), _vm._v(" "), _c("th", [_vm._v("PPn")]), _vm._v(" "), _c("th", [_vm._v("Diskon")]), _vm._v(" "), _c("th", [_vm._v("Charge")]), _vm._v(" "), _c("th", [_vm._v("Total")])])]);
+  return _c("div", {
+    staticClass: "box-header with-border"
+  }, [_c("h3", {
+    staticClass: "box-title"
+  }, [_vm._v("Filter Laporan")])]);
 }, function () {
   var _vm = this,
     _c = _vm._self._c;
-  return _c("thead", [_c("tr", [_c("th", [_vm._v("No")]), _vm._v(" "), _c("th", [_vm._v("Tgl")]), _vm._v(" "), _c("th", [_vm._v("PPn")]), _vm._v(" "), _c("th", [_vm._v("Diskon")]), _vm._v(" "), _c("th", [_vm._v("Charge")]), _vm._v(" "), _c("th", [_vm._v("Total")])])]);
+  return _c("div", {
+    staticClass: "icon"
+  }, [_c("i", {
+    staticClass: "fa fa-file-text-o"
+  })]);
+}, function () {
+  var _vm = this,
+    _c = _vm._self._c;
+  return _c("div", {
+    staticClass: "icon"
+  }, [_c("i", {
+    staticClass: "fa fa-users"
+  })]);
+}, function () {
+  var _vm = this,
+    _c = _vm._self._c;
+  return _c("div", {
+    staticClass: "icon"
+  }, [_c("i", {
+    staticClass: "fa fa-money"
+  })]);
+}, function () {
+  var _vm = this,
+    _c = _vm._self._c;
+  return _c("thead", [_c("tr", [_c("th", [_vm._v("Tanggal")]), _vm._v(" "), _c("th", {
+    staticClass: "text-right"
+  }, [_vm._v("Jumlah Nota")]), _vm._v(" "), _c("th", {
+    staticClass: "text-right"
+  }, [_vm._v("Pax")]), _vm._v(" "), _c("th", {
+    staticClass: "text-right"
+  }, [_vm._v("PPn")]), _vm._v(" "), _c("th", {
+    staticClass: "text-right"
+  }, [_vm._v("Diskon")]), _vm._v(" "), _c("th", {
+    staticClass: "text-right"
+  }, [_vm._v("Charge")]), _vm._v(" "), _c("th", {
+    staticClass: "text-right"
+  }, [_vm._v("Total Penjualan")]), _vm._v(" "), _c("th", [_vm._v("Detail")])])]);
+}, function () {
+  var _vm = this,
+    _c = _vm._self._c;
+  return _c("thead", [_c("tr", [_c("th", [_vm._v("Tanggal")]), _c("th", [_vm._v("Jumlah Nota")]), _c("th", [_vm._v("Pax")]), _c("th", [_vm._v("PPn")]), _vm._v(" "), _c("th", [_vm._v("Diskon")]), _c("th", [_vm._v("Charge")]), _c("th", [_vm._v("Total Penjualan")])])]);
 }];
 render._withStripped = true;
 
@@ -18485,10 +18891,10 @@ render._withStripped = true;
 
 /***/ },
 
-/***/ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/meja/Detail.vue?vue&type=template&id=7ee0c794"
-/*!****************************************************************************************************************************************************************************************************************************************************************************************!*\
-  !*** ./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/meja/Detail.vue?vue&type=template&id=7ee0c794 ***!
-  \****************************************************************************************************************************************************************************************************************************************************************************************/
+/***/ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/meja/Detail.vue?vue&type=template&id=7ee0c794&scoped=true"
+/*!****************************************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/meja/Detail.vue?vue&type=template&id=7ee0c794&scoped=true ***!
+  \****************************************************************************************************************************************************************************************************************************************************************************************************/
 (__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
@@ -18503,26 +18909,46 @@ var render = function render() {
   return _c("div", {
     staticClass: "card-body"
   }, [_c("status-login"), _vm._v(" "), _c("section", {
-    staticClass: "content"
+    staticClass: "content meja-detail"
   }, [_c("div", {
+    staticClass: "detail-heading"
+  }, [_c("div", [_c("router-link", {
+    staticClass: "detail-back",
+    attrs: {
+      to: {
+        name: "meja"
+      }
+    }
+  }, [_c("i", {
+    staticClass: "fa fa-arrow-left",
+    attrs: {
+      "aria-hidden": "true"
+    }
+  }), _vm._v(" Kembali ke daftar meja")]), _vm._v(" "), _c("p", {
+    staticClass: "detail-eyebrow"
+  }, [_vm._v("PESANAN AKTIF")]), _vm._v(" "), _c("h1", [_vm._v("Meja " + _vm._s(_vm.post.noMeja))]), _vm._v(" "), _c("p", {
+    staticClass: "detail-muted"
+  }, [_c("i", {
+    staticClass: "fa fa-user",
+    attrs: {
+      "aria-hidden": "true"
+    }
+  }), _vm._v(" " + _vm._s(_vm.post.paxMeja) + " pax "), _c("span", {
+    attrs: {
+      "aria-hidden": "true"
+    }
+  }, [_vm._v("·")]), _vm._v(" Pelayan: " + _vm._s(_vm.post.name))])], 1)]), _vm._v(" "), _c("div", {
     staticClass: "row"
   }, [_c("div", {
-    staticClass: "col-md-3"
+    staticClass: "col-md-4 col-lg-3 detail-sidebar"
   }, [_c("div", {
-    staticClass: "box box-primary"
-  }, [_c("div", {
-    staticClass: "box-body box-profile"
-  }, [_c("h3", {
-    staticClass: "profile-username text-center"
-  }, [_vm._v("Meja No. " + _vm._s(_vm.post.noMeja))]), _vm._v(" "), _c("p", {
-    staticClass: "text-muted text-center"
-  }, [_vm._v("Max Pax " + _vm._s(_vm.post.paxMeja))])])]), _vm._v(" "), _c("div", {
-    staticClass: "box box-primary"
+    staticClass: "detail-panel detail-billing"
   }, [_vm._m(0), _vm._v(" "), _c("div", {
-    staticClass: "box-body"
-  }, [_c("p", {
-    staticClass: "text-muted text-center"
-  }, [_c("date-picker", {
+    staticClass: "detail-field"
+  }, [_c("label", [_vm._v("Tanggal Nota")]), _vm._v(" "), _c("date-picker", {
+    staticStyle: {
+      width: "100%"
+    },
     attrs: {
       "value-type": "format",
       format: "YYYY/MM/DD HH:mm:ss"
@@ -18534,12 +18960,12 @@ var render = function render() {
       },
       expression: "tglNota"
     }
-  })], 1), _vm._v(" "), _c("p", {
-    staticClass: "text-muted text-center"
-  }), _c("div", {
-    staticClass: "input-group"
-  }, [_c("span", {
-    staticClass: "input-group-addon"
+  })], 1), _vm._v(" "), _c("div", {
+    staticClass: "detail-field"
+  }, [_c("label", {
+    attrs: {
+      "for": "detailCustomer"
+    }
   }, [_vm._v("Pelanggan")]), _vm._v(" "), _c("select", {
     directives: [{
       name: "model",
@@ -18548,6 +18974,9 @@ var render = function render() {
       expression: "pelanggan"
     }],
     staticClass: "form-control",
+    attrs: {
+      id: "detailCustomer"
+    },
     on: {
       change: function change($event) {
         var $$selectedVal = Array.prototype.filter.call($event.target.options, function (o) {
@@ -18565,35 +18994,14 @@ var render = function render() {
       domProps: {
         value: pel.nmPelanggan
       }
-    }, [_vm._v("\n                            " + _vm._s(pel.nmPelanggan) + "\n                        ")]);
-  }), 0), _vm._v(" "), _c("input", {
-    directives: [{
-      name: "model",
-      rawName: "v-model",
-      value: _vm.pelanggan,
-      expression: "pelanggan"
-    }],
-    staticClass: "form-control",
+    }, [_vm._v(_vm._s(pel.nmPelanggan))]);
+  }), 0)]), _vm._v(" "), _c("div", {
+    staticClass: "detail-field"
+  }, [_c("label", {
     attrs: {
-      type: "hidden",
-      placeholder: "Customer"
-    },
-    domProps: {
-      value: _vm.pelanggan
-    },
-    on: {
-      input: function input($event) {
-        if ($event.target.composing) return;
-        _vm.pelanggan = $event.target.value;
-      }
+      "for": "detailInvoice"
     }
-  })]), _vm._v(" "), _c("p"), _vm._v(" "), _c("p", {
-    staticClass: "text-muted text-center"
-  }), _c("div", {
-    staticClass: "input-group"
-  }, [_c("span", {
-    staticClass: "input-group-addon"
-  }, [_vm._v("No Invoice")]), _vm._v(" "), _c("input", {
+  }, [_vm._v("Nomor Nota")]), _vm._v(" "), _c("input", {
     directives: [{
       name: "model",
       rawName: "v-model",
@@ -18602,8 +19010,8 @@ var render = function render() {
     }],
     staticClass: "form-control",
     attrs: {
+      id: "detailInvoice",
       type: "text",
-      placeholder: "No nota",
       disabled: ""
     },
     domProps: {
@@ -18615,13 +19023,13 @@ var render = function render() {
         _vm.noNota = $event.target.value;
       }
     }
-  })]), _vm._v(" "), _c("p"), _vm._v(" "), _c("p", {
-    staticClass: "text-muted text-center"
-  }), _c("div", {
-    staticClass: "input-group"
-  }, [_c("span", {
-    staticClass: "input-group-addon"
-  }, [_vm._v("Nm Waiter")]), _vm._v(" "), _c("input", {
+  })]), _vm._v(" "), _c("div", {
+    staticClass: "detail-field"
+  }, [_c("label", {
+    attrs: {
+      "for": "detailWaiter"
+    }
+  }, [_vm._v("Pelayan")]), _vm._v(" "), _c("input", {
     directives: [{
       name: "model",
       rawName: "v-model",
@@ -18630,6 +19038,7 @@ var render = function render() {
     }],
     staticClass: "form-control",
     attrs: {
+      id: "detailWaiter",
       type: "text",
       disabled: ""
     },
@@ -18642,7 +19051,7 @@ var render = function render() {
         _vm.$set(_vm.post, "name", $event.target.value);
       }
     }
-  })]), _vm._v(" "), _c("p"), _vm._v(" "), _c("input", {
+  })]), _vm._v(" "), _c("input", {
     staticClass: "form-control",
     attrs: {
       type: "hidden",
@@ -18651,85 +19060,128 @@ var render = function render() {
     domProps: {
       value: _vm.subtotal
     }
-  }), _vm._v(" "), _c("h3", {
-    staticClass: "profile-username text-center"
-  }, [_vm._v("Total " + _vm._s(_vm._f("currency")(Math.floor(_vm.subtotal) || 0)))]), _vm._v(" "), _c("p", {
-    staticClass: "text-muted text-center"
-  }, [_c("a", {
-    staticClass: "btn btn-primary btn-block",
+  }), _vm._v(" "), _c("div", {
+    staticClass: "detail-total"
+  }, [_c("span", [_vm._v("Subtotal pesanan")]), _vm._v(" "), _c("strong", [_vm._v(_vm._s(_vm._f("currency")(Math.floor(_vm.subtotal) || 0)))]), _vm._v(" "), _c("small", [_vm._v("Sebelum pajak dan diskon")])]), _vm._v(" "), _c("button", {
+    staticClass: "btn btn-success btn-block detail-pay",
     attrs: {
-      href: "#"
+      type: "button"
     },
     on: {
       click: function click($event) {
         _vm.showModalBayar = true;
       }
     }
-  }, [_c("b", [_vm._v("Payment")])])]), _vm._v(" "), _c("p", {
-    staticClass: "text-muted text-center"
-  }, [_c("a", {
-    staticClass: "btn btn-primary btn-block",
+  }, [_c("i", {
+    staticClass: "fa fa-credit-card",
     attrs: {
-      href: "#"
+      "aria-hidden": "true"
+    }
+  }), _vm._v(" Pembayaran\n            ")]), _vm._v(" "), _c("button", {
+    staticClass: "btn btn-default btn-block detail-split",
+    attrs: {
+      type: "button"
     },
     on: {
       click: function click($event) {
         return _vm.opensplit(_vm.trxs);
       }
     }
-  }, [_c("b", [_vm._v("Split Payment")])])])])])]), _vm._v(" "), _c("div", {
-    staticClass: "col-md-9"
+  }, [_vm._v("\n              Split Payment\n            ")])])]), _vm._v(" "), _c("div", {
+    staticClass: "col-md-8 col-lg-9"
   }, [_c("div", {
-    staticClass: "box-body"
-  }, [_c("a", {
-    staticClass: "btn-sm btn-success",
+    staticClass: "detail-panel detail-orders"
+  }, [_c("div", {
+    staticClass: "detail-orders-heading"
+  }, [_vm._m(1), _vm._v(" "), _c("div", {
+    staticClass: "detail-actions"
+  }, [_c("button", {
+    staticClass: "btn btn-success",
+    attrs: {
+      type: "button"
+    },
     on: {
       click: function click($event) {
         _vm.showModalMenu = true;
       }
     }
-  }, [_c("b", [_vm._v("Add Menu")])]), _vm._v(" "), _c("a", {
-    staticClass: "btn-sm btn-success",
+  }, [_c("i", {
+    staticClass: "fa fa-plus",
+    attrs: {
+      "aria-hidden": "true"
+    }
+  }), _vm._v(" Tambah Menu")]), _vm._v(" "), _vm.orders.length != 0 || _vm.orders1.length != 0 ? _c("button", {
+    staticClass: "btn btn-default",
+    attrs: {
+      type: "button"
+    },
+    on: {
+      click: function click($event) {
+        return _vm.openOrder(_vm.post.id);
+      }
+    }
+  }, [_c("i", {
+    staticClass: "fa fa-print",
+    attrs: {
+      "aria-hidden": "true"
+    }
+  }), _vm._v(" Cetak Order")]) : _vm._e(), _vm._v(" "), _c("button", {
+    staticClass: "btn btn-default",
+    attrs: {
+      type: "button"
+    },
     on: {
       click: function click($event) {
         _vm.showModalMove = true;
       }
     }
-  }, [_c("b", [_vm._v("Pindah Meja")])]), _vm._v(" "), _vm.orders.length == 0 && _vm.orders1.length == 0 ? _c("span") : _c("span", [_c("a", {
-    staticClass: "btn-sm btn-success",
-    on: {
-      click: function click($event) {
-        return _vm.openOrder(_vm.id = _vm.post.id);
-      }
-    }
-  }, [_vm._v("Open Print Order")])]), _vm._v(" "), _c("router-link", {
-    staticClass: "btn-sm btn-success",
+  }, [_c("i", {
+    staticClass: "fa fa-exchange",
     attrs: {
-      to: {
-        name: "meja"
-      }
+      "aria-hidden": "true"
     }
-  }, [_vm._v("KEMBALI")])], 1), _vm._v(" "), _c("div", {
-    staticClass: "box box-primary"
+  }), _vm._v(" Pindah Meja")])])]), _vm._v(" "), _c("div", {
+    staticClass: "table-responsive"
   }, [_c("table", {
-    staticClass: "table table-hover table-bordered"
-  }, [_vm._m(1), _vm._v(" "), _c("tbody", _vm._l(_vm.trxs, function (trx) {
+    staticClass: "table table-hover detail-table"
+  }, [_vm._m(2), _vm._v(" "), _c("tbody", [_vm._l(_vm.trxs, function (trx) {
     return _c("tr", {
       key: trx.id
-    }, [_c("td", [_vm._v(_vm._s(trx.nmBarangTmp) + " ")]), _vm._v(" "), _c("td", [_vm._v(_vm._s(trx.qtyTmp))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(_vm._f("currency")(trx.hrgJualTmp)))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(_vm._f("currency")(trx.totalTmp)))]), _vm._v(" "), _c("td", {
-      staticClass: "text-center"
-    }, [_vm._v("\n                        " + _vm._s(trx.stsPrintOrder) + "\n                          "), _c("button", {
-      staticClass: "btn-sm btn-warning",
+    }, [_c("td", {
+      staticClass: "detail-menu-name"
+    }, [_vm._v(_vm._s(trx.nmBarangTmp))]), _vm._v(" "), _c("td", {
+      staticClass: "text-right"
+    }, [_vm._v(_vm._s(trx.qtyTmp))]), _vm._v(" "), _c("td", {
+      staticClass: "text-right"
+    }, [_vm._v(_vm._s(_vm._f("currency")(trx.hrgJualTmp)))]), _vm._v(" "), _c("td", {
+      staticClass: "text-right"
+    }, [_vm._v(_vm._s(_vm._f("currency")(trx.totalTmp)))]), _vm._v(" "), _c("td", {
+      staticClass: "text-center detail-row-actions"
+    }, [_vm._v("\n                      " + _vm._s(trx.stsPrintOrder) + "\n                      "), _c("button", {
+      staticClass: "btn btn-default btn-sm",
+      attrs: {
+        type: "button",
+        "aria-label": "Ubah qty " + trx.nmBarangTmp,
+        title: "Ubah qty"
+      },
       on: {
         click: function click($event) {
           $event.preventDefault();
-          return _vm.PostEditTrx(_vm.id = trx.id, _vm.kode = trx.kdBarangTmp, _vm.meja = trx.noMejaTmp, _vm.nama = trx.nmBarangTmp, _vm.aksi = "ubah");
+          return _vm.PostEditTrx(trx.id, trx.kdBarangTmp, trx.noMejaTmp, trx.nmBarangTmp, trx.qtyTmp);
         }
       }
     }, [_c("i", {
-      staticClass: "fa fa-pencil"
+      staticClass: "fa fa-pencil",
+      attrs: {
+        "aria-hidden": "true"
+      }
     })]), _vm._v(" "), _c("button", {
-      staticClass: "btn-sm btn-danger",
+      staticClass: "btn btn-danger btn-sm",
+      attrs: {
+        type: "button",
+        "aria-label": "Hapus " + trx.nmBarangTmp,
+        title: "Hapus"
+      },
       on: {
         click: function click($event) {
           $event.preventDefault();
@@ -18737,41 +19189,18 @@ var render = function render() {
         }
       }
     }, [_c("i", {
-      staticClass: "fa fa-trash"
+      staticClass: "fa fa-trash",
+      attrs: {
+        "aria-hidden": "true"
+      }
     })])])]);
-  }), 0)])])])])]), _vm._v(" "), _vm.showModalOrder ? _c("div", [_c("div", {
+  }), _vm._v(" "), _vm.trxs.length === 0 ? _c("tr", [_vm._m(3)]) : _vm._e()], 2)])])])])])]), _vm._v(" "), _vm.showModalOrder ? _c("div", [_c("div", {
     attrs: {
       id: "lastOrder"
     }
   }, [_c("div", [_c("h5", [_vm._v("ke 1 | Nama Waiter : " + _vm._s(_vm.post.name))]), _vm._v(" "), _vm.orders.length != 0 ? _c("span", [_c("h3", {
     staticClass: "profile-username text-center"
   }, [_vm._v("Meja No: " + _vm._s(_vm.post.noMeja) + " | Makanan | Nama Waiter : " + _vm._s(_vm.post.name))]), _vm._v(" "), _c("table", {
-    staticStyle: {
-      "font-size": "18px",
-      "font-family": "Courier New",
-      width: "100%"
-    }
-  }, [_vm._m(2), _vm._v(" "), _c("tbody", _vm._l(_vm.orders, function (order) {
-    return _c("tr", {
-      key: order.id
-    }, [_c("td", [_vm._v(_vm._s(order.nmMenu)), _c("br"), _vm._v("\n                            " + _vm._s(order.noteOrder))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(order.qtyOrder))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(new Date(order.wktOrder).toLocaleTimeString()))])]);
-  }), 0)])]) : _vm._e(), _vm._v(" "), _c("br"), _vm._v(" "), _vm.orders1.length != 0 ? _c("span", [_c("h3", {
-    staticClass: "profile-username text-center"
-  }, [_vm._v("Meja No: " + _vm._s(_vm.post.noMeja) + " | Minuman")]), _vm._v(" "), _c("table", {
-    staticStyle: {
-      "font-size": "18px",
-      "font-family": "Courier New",
-      width: "100%"
-    }
-  }, [_vm._m(3), _vm._v(" "), _c("tbody", _vm._l(_vm.orders1, function (order) {
-    return _c("tr", {
-      key: order.id
-    }, [_c("td", [_vm._v(_vm._s(order.nmMenu)), _c("br"), _vm._v("\n                            " + _vm._s(order.noteOrder))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(order.qtyOrder))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(new Date(order.wktOrder).toLocaleTimeString()))])]);
-  }), 0)])]) : _vm._e()]), _vm._v(" "), _c("p"), _c("p"), _c("h3", {
-    staticClass: "profile-username text-center"
-  }, [_vm._v("===============================")]), _vm._v(" "), _c("p"), _vm._v(" "), _c("p"), _vm._v(" "), _c("div", [_c("h5", [_vm._v("ke 2 | Nama Waiter : " + _vm._s(_vm.post.name))]), _vm._v(" "), _vm.orders.length != 0 ? _c("span", [_c("h3", {
-    staticClass: "profile-username text-center"
-  }, [_vm._v("Meja No: " + _vm._s(_vm.post.noMeja) + " | Makanan")]), _vm._v(" "), _c("table", {
     staticStyle: {
       "font-size": "18px",
       "font-family": "Courier New",
@@ -18790,6 +19219,32 @@ var render = function render() {
       width: "100%"
     }
   }, [_vm._m(5), _vm._v(" "), _c("tbody", _vm._l(_vm.orders1, function (order) {
+    return _c("tr", {
+      key: order.id
+    }, [_c("td", [_vm._v(_vm._s(order.nmMenu)), _c("br"), _vm._v("\n                            " + _vm._s(order.noteOrder))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(order.qtyOrder))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(new Date(order.wktOrder).toLocaleTimeString()))])]);
+  }), 0)])]) : _vm._e()]), _vm._v(" "), _c("p"), _c("p"), _c("h3", {
+    staticClass: "profile-username text-center"
+  }, [_vm._v("===============================")]), _vm._v(" "), _c("p"), _vm._v(" "), _c("p"), _vm._v(" "), _c("div", [_c("h5", [_vm._v("ke 2 | Nama Waiter : " + _vm._s(_vm.post.name))]), _vm._v(" "), _vm.orders.length != 0 ? _c("span", [_c("h3", {
+    staticClass: "profile-username text-center"
+  }, [_vm._v("Meja No: " + _vm._s(_vm.post.noMeja) + " | Makanan")]), _vm._v(" "), _c("table", {
+    staticStyle: {
+      "font-size": "18px",
+      "font-family": "Courier New",
+      width: "100%"
+    }
+  }, [_vm._m(6), _vm._v(" "), _c("tbody", _vm._l(_vm.orders, function (order) {
+    return _c("tr", {
+      key: order.id
+    }, [_c("td", [_vm._v(_vm._s(order.nmMenu)), _c("br"), _vm._v("\n                            " + _vm._s(order.noteOrder))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(order.qtyOrder))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(new Date(order.wktOrder).toLocaleTimeString()))])]);
+  }), 0)])]) : _vm._e(), _vm._v(" "), _c("br"), _vm._v(" "), _vm.orders1.length != 0 ? _c("span", [_c("h3", {
+    staticClass: "profile-username text-center"
+  }, [_vm._v("Meja No: " + _vm._s(_vm.post.noMeja) + " | Minuman")]), _vm._v(" "), _c("table", {
+    staticStyle: {
+      "font-size": "18px",
+      "font-family": "Courier New",
+      width: "100%"
+    }
+  }, [_vm._m(7), _vm._v(" "), _c("tbody", _vm._l(_vm.orders1, function (order) {
     return _c("tr", {
       key: order.id
     }, [_c("td", [_vm._v(_vm._s(order.nmMenu)), _c("br"), _vm._v("\n                            " + _vm._s(order.noteOrder))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(order.qtyOrder))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(new Date(order.wktOrder).toLocaleTimeString()))])]);
@@ -19191,13 +19646,19 @@ var render = function render() {
   }, [_c("input", {
     directives: [{
       name: "model",
-      rawName: "v-model",
+      rawName: "v-model.number",
       value: _vm.newqty,
-      expression: "newqty"
+      expression: "newqty",
+      modifiers: {
+        number: true
+      }
     }],
     staticClass: "form-control",
     attrs: {
-      type: "text",
+      type: "number",
+      min: "1",
+      step: "1",
+      required: "",
       placeholder: "new Qty"
     },
     domProps: {
@@ -19206,7 +19667,10 @@ var render = function render() {
     on: {
       input: function input($event) {
         if ($event.target.composing) return;
-        _vm.newqty = $event.target.value;
+        _vm.newqty = _vm._n($event.target.value);
+      },
+      blur: function blur($event) {
+        return _vm.$forceUpdate();
       }
     }
   })]) : _vm._e(), _vm._v(" "), _c("div", {
@@ -19331,13 +19795,19 @@ var render = function render() {
   }, [_c("input", {
     directives: [{
       name: "model",
-      rawName: "v-model",
+      rawName: "v-model.number",
       value: _vm.newqty,
-      expression: "newqty"
+      expression: "newqty",
+      modifiers: {
+        number: true
+      }
     }],
     staticClass: "form-control",
     attrs: {
-      type: "text",
+      type: "number",
+      min: "1",
+      step: "1",
+      required: "",
       placeholder: "new Qty"
     },
     domProps: {
@@ -19346,7 +19816,10 @@ var render = function render() {
     on: {
       input: function input($event) {
         if ($event.target.composing) return;
-        _vm.newqty = $event.target.value;
+        _vm.newqty = _vm._n($event.target.value);
+      },
+      blur: function blur($event) {
+        return _vm.$forceUpdate();
       }
     }
   })]), _vm._v(" "), _c("div", {
@@ -19384,11 +19857,17 @@ var render = function render() {
     attrs: {
       "aria-hidden": "true"
     }
-  }, [_vm._v("×")]), _vm._v("CLOSE\n                ")]), _vm._v(" "), _c("h4", {
+  }, [_vm._v("×")]), _vm._v(" Tutup\n                ")]), _vm._v(" "), _c("h4", {
     staticClass: "modal-title"
-  }, [_vm._v("Add Menu")])]), _vm._v(" "), _c("div", {
-    staticClass: "modal-body"
-  }, [_c("label", [_vm._v("Menu cari:")]), _vm._v(" "), _c("input", {
+  }, [_vm._v("Tambah Menu")])]), _vm._v(" "), _c("div", {
+    staticClass: "modal-body detail-modal"
+  }, [_c("div", {
+    staticClass: "detail-field"
+  }, [_c("label", {
+    attrs: {
+      "for": "menuSearch"
+    }
+  }, [_vm._v("Cari Menu")]), _vm._v(" "), _c("input", {
     directives: [{
       name: "model",
       rawName: "v-model",
@@ -19398,7 +19877,9 @@ var render = function render() {
     ref: "menu",
     staticClass: "form-control",
     attrs: {
-      type: "text"
+      id: "menuSearch",
+      type: "text",
+      placeholder: "Ketik nama makanan atau minuman"
     },
     domProps: {
       value: _vm.menu
@@ -19410,19 +19891,24 @@ var render = function render() {
         _vm.menu = $event.target.value;
       }
     }
-  }), _vm._v(" "), _vm.menuss.lenght === 0 ? _c("span") : _c("span", [_c("ul", {
-    staticClass: "list-group"
-  }, _vm._l(_vm.menuss, function (menu, id) {
+  }), _vm._v(" "), _vm.menuss.length ? _c("ul", {
+    staticClass: "list-group detail-menu-results"
+  }, _vm._l(_vm.menuss, function (menu) {
     return _c("li", {
       key: menu.id,
-      staticClass: "list-group-item autocomplete-box-li",
+      staticClass: "list-group-item autocomplete-box-li"
+    }, [_c("button", {
+      staticClass: "btn btn-primary detail-menu-option",
+      attrs: {
+        type: "button"
+      },
       on: {
         click: function click($event) {
           return _vm.select_menu(menu);
         }
       }
-    }, [_vm._v("\n                              " + _vm._s(menu.nmMenu) + "\n                          ")]);
-  }), 0)]), _vm._v(" "), _vm.post2 ? _c("div", [_c("form", {
+    }, [_vm._v(_vm._s(menu.nmMenu))])]);
+  }), 0) : _vm._e()]), _vm._v(" "), _vm.post2 ? _c("div", [_c("form", {
     on: {
       submit: function submit($event) {
         $event.preventDefault();
@@ -19568,7 +20054,11 @@ var render = function render() {
     }
   })]), _vm._v(" "), _c("div", {
     staticClass: "form-group"
-  }, [_c("textarea", {
+  }, [_c("label", {
+    attrs: {
+      "for": "menuNote"
+    }
+  }, [_vm._v("Catatan")]), _vm._v(" "), _c("textarea", {
     directives: [{
       name: "model",
       rawName: "v-model",
@@ -19577,8 +20067,9 @@ var render = function render() {
     }],
     staticClass: "form-control",
     attrs: {
+      id: "menuNote",
       rows: "2",
-      placeholder: "Note"
+      placeholder: "Catatan untuk dapur (opsional)"
     },
     domProps: {
       value: _vm.note
@@ -19591,7 +20082,11 @@ var render = function render() {
     }
   })]), _vm._v(" "), _c("div", {
     staticClass: "form-group"
-  }, [_c("input", {
+  }, [_c("label", {
+    attrs: {
+      "for": "menuPrice"
+    }
+  }, [_vm._v("Harga")]), _vm._v(" "), _c("input", {
     directives: [{
       name: "model",
       rawName: "v-model",
@@ -19600,6 +20095,7 @@ var render = function render() {
     }],
     staticClass: "form-control",
     attrs: {
+      id: "menuPrice",
       type: "number",
       placeholder: "Harga",
       required: "",
@@ -19617,7 +20113,11 @@ var render = function render() {
     }
   })]), _vm._v(" "), _c("div", {
     staticClass: "form-group"
-  }, [_c("input", {
+  }, [_c("label", {
+    attrs: {
+      "for": "menuQty"
+    }
+  }, [_vm._v("Jumlah")]), _vm._v(" "), _c("input", {
     directives: [{
       name: "model",
       rawName: "v-model",
@@ -19626,6 +20126,7 @@ var render = function render() {
     }],
     staticClass: "form-control",
     attrs: {
+      id: "menuQty",
       type: "number",
       placeholder: "Qty",
       required: ""
@@ -19642,9 +20143,14 @@ var render = function render() {
     }
   })]), _vm._v(" "), _c("div", {
     staticClass: "form-group"
-  }, [_c("input", {
+  }, [_c("label", {
+    attrs: {
+      "for": "menuTotal"
+    }
+  }, [_vm._v("Total")]), _vm._v(" "), _c("input", {
     staticClass: "form-control",
     attrs: {
+      id: "menuTotal",
       type: "text",
       name: _vm.total,
       disabled: ""
@@ -19655,11 +20161,16 @@ var render = function render() {
   })]), _vm._v(" "), _c("div", {
     staticClass: "form-group"
   }, [_c("button", {
-    staticClass: "btn-sm btn-success",
+    staticClass: "btn btn-success",
     attrs: {
       type: "submit"
     }
-  }, [_vm._v("Add")])])])]) : _c("div", [_vm._v("\n                  No Selected\n                ")])])])])])])])], 1) : _vm._e(), _vm._v(" "), _vm.showModalSplit ? _c("div", [_c("div", {
+  }, [_c("i", {
+    staticClass: "fa fa-plus",
+    attrs: {
+      "aria-hidden": "true"
+    }
+  }), _vm._v(" Tambah ke Pesanan")])])])]) : _c("div", [_vm._v("\n                  Belum ada menu yang dipilih.\n                ")])])])])])])])], 1) : _vm._e(), _vm._v(" "), _vm.showModalSplit ? _c("div", [_c("div", {
     attrs: {
       id: "printMeSplit"
     }
@@ -19670,7 +20181,7 @@ var render = function render() {
       src: "/image/logoNota.png",
       id: "logono"
     }
-  })]), _vm._v(" "), _vm._m(6), _vm._v(" "), _c("div", {
+  })]), _vm._v(" "), _vm._m(8), _vm._v(" "), _c("div", {
     staticClass: "row invoice-info"
   }, [_c("div", {
     staticClass: "col-xs-6"
@@ -19690,7 +20201,7 @@ var render = function render() {
     staticClass: "col-xs-12 table-responsive"
   }, [_c("table", {
     staticClass: "table table-striped"
-  }, [_vm._m(7), _vm._v(" "), _c("tbody", _vm._l(_vm.splitNota, function (trx) {
+  }, [_vm._m(9), _vm._v(" "), _c("tbody", _vm._l(_vm.splitNota, function (trx) {
     return _c("tr", {
       key: trx.id
     }, [_c("td", [_vm._v(_vm._s(trx.nmBarangTmp) + " ")]), _vm._v(" "), _c("td", [_vm._v(_vm._s(trx.qtyTmp))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(_vm._f("currency")(trx.hrgJualTmp)))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(_vm._f("currency")(trx.qtyTmp * trx.hrgJualTmp)))])]);
@@ -19722,7 +20233,7 @@ var render = function render() {
     attrs: {
       colspan: "3"
     }
-  }, [_vm._v("Kembalian :")]), _vm._v(" "), _c("th", [_vm._v(_vm._s(_vm._f("currency")(Math.floor(_vm.totalBayarS - (_vm.totalItem * _vm.pajak / 100 + _vm.totalItem - _vm.totalItem * _vm.diskon / 100)) || 0)))])]) : _vm.pembayaran === "2" ? _c("tr") : _vm._e()]), _vm._v(" "), _vm._m(8)])])]), _vm._v(" "), _c("transition", {
+  }, [_vm._v("Kembalian :")]), _vm._v(" "), _c("th", [_vm._v(_vm._s(_vm._f("currency")(Math.floor(_vm.totalBayarS - (_vm.totalItem * _vm.pajak / 100 + _vm.totalItem - _vm.totalItem * _vm.diskon / 100)) || 0)))])]) : _vm.pembayaran === "2" ? _c("tr") : _vm._e()]), _vm._v(" "), _vm._m(10)])])]), _vm._v(" "), _c("transition", {
     attrs: {
       name: "modal"
     }
@@ -20255,7 +20766,7 @@ var render = function render() {
       src: "/image/logoNota.png",
       id: "logono"
     }
-  })]), _vm._v(" "), _vm._m(9), _vm._v(" "), _c("div", {
+  })]), _vm._v(" "), _vm._m(11), _vm._v(" "), _c("div", {
     staticClass: "row invoice-info"
   }, [_c("div", {
     staticClass: "col-xs-6"
@@ -20275,7 +20786,7 @@ var render = function render() {
     staticClass: "col-xs-12 table-responsive"
   }, [_c("table", {
     staticClass: "table table-striped"
-  }, [_vm._m(10), _vm._v(" "), _c("tbody", _vm._l(_vm.trxs, function (trx) {
+  }, [_vm._m(12), _vm._v(" "), _c("tbody", _vm._l(_vm.trxs, function (trx) {
     return _c("tr", {
       key: trx.id
     }, [_c("td", {
@@ -20379,7 +20890,7 @@ var render = function render() {
     attrs: {
       colspan: "2"
     }
-  }, [_vm._v(_vm._s(_vm._f("currency")(Math.floor(_vm.totalBayar - (_vm.subtotal * _vm.pajak / 100 + _vm.subtotal - _vm.subtotaltp * _vm.diskon / 100)) || 0)))])]) : _vm.pembayaran === "2" ? _c("tr") : _vm._e()])]), _vm._v(" "), _vm._m(11)])])])]), _vm._v(" "), _c("transition", {
+  }, [_vm._v(_vm._s(_vm._f("currency")(Math.floor(_vm.totalBayar - (_vm.subtotal * _vm.pajak / 100 + _vm.subtotal - _vm.subtotaltp * _vm.diskon / 100)) || 0)))])]) : _vm.pembayaran === "2" ? _c("tr") : _vm._e()])]), _vm._v(" "), _vm._m(13)])])])]), _vm._v(" "), _c("transition", {
     attrs: {
       name: "modal"
     }
@@ -20407,10 +20918,10 @@ var render = function render() {
     attrs: {
       "aria-hidden": "true"
     }
-  }, [_vm._v("×")]), _vm._v("CLOSE\n                ")]), _vm._v(" "), _c("h4", {
+  }, [_vm._v("×")]), _vm._v(" Tutup\n                ")]), _vm._v(" "), _c("h4", {
     staticClass: "modal-title"
-  }, [_vm._v("Add Payment")])]), _vm._v(" "), _c("div", {
-    staticClass: "modal-body"
+  }, [_vm._v("Pembayaran")])]), _vm._v(" "), _c("div", {
+    staticClass: "modal-body detail-modal"
   }, [_c("form", {
     on: {
       submit: function submit($event) {
@@ -20540,9 +21051,7 @@ var render = function render() {
         _vm.subtotaltp = $event.target.value;
       }
     }
-  }), _vm._v(" "), _c("p", {
-    staticClass: "text-muted text-center"
-  }, [_c("input", {
+  }), _vm._v(" "), _c("input", {
     staticClass: "form-control",
     attrs: {
       type: "hidden",
@@ -20551,15 +21060,19 @@ var render = function render() {
     domProps: {
       value: _vm.subtotal * _vm.pajak / 100 + _vm.subtotal - _vm.subtotaltp * _vm.diskon / 100 || 0
     }
-  })]), _c("h3", {
-    staticClass: "profile-username"
-  }, [_vm._v("Total " + _vm._s(_vm._f("currency")(Math.floor(_vm.subtotal * _vm.pajak / 100 + _vm.subtotal - _vm.subtotaltp * _vm.diskon / 100 + (_vm.subtotal * _vm.pajak / 100 + _vm.subtotal - _vm.subtotaltp * _vm.diskon / 100) * _vm.taxDebit / 100) || 0)))]), _vm._v(" "), _c("p"), _vm._v(" "), _c("div", {
-    staticClass: "row input-group"
+  }), _vm._v(" "), _c("div", {
+    staticClass: "detail-payment-total"
+  }, [_c("span", [_vm._v("Total Pembayaran")]), _vm._v(" "), _c("strong", [_vm._v(_vm._s(_vm._f("currency")(Math.floor(_vm.subtotal * _vm.pajak / 100 + _vm.subtotal - _vm.subtotaltp * _vm.diskon / 100 + (_vm.subtotal * _vm.pajak / 100 + _vm.subtotal - _vm.subtotaltp * _vm.diskon / 100) * _vm.taxDebit / 100) || 0)))])]), _vm._v(" "), _c("div", {
+    staticClass: "row"
   }, [_c("div", {
-    staticClass: "col-xs-4"
-  }, [_c("span", {
-    staticClass: "input-group-addon"
-  }, [_vm._v("Tax in %")]), _vm._v(" "), _c("input", {
+    staticClass: "col-sm-6"
+  }, [_c("div", {
+    staticClass: "form-group"
+  }, [_c("label", {
+    attrs: {
+      "for": "paymentTax"
+    }
+  }, [_vm._v("Pajak & layanan (%)")]), _vm._v(" "), _c("input", {
     directives: [{
       name: "model",
       rawName: "v-model",
@@ -20568,9 +21081,10 @@ var render = function render() {
     }],
     staticClass: "form-control",
     attrs: {
+      id: "paymentTax",
       type: "number",
       step: ".01",
-      placeholder: "Tax"
+      placeholder: "Pajak"
     },
     domProps: {
       value: _vm.pajak
@@ -20590,11 +21104,15 @@ var render = function render() {
     domProps: {
       value: _vm.subtotal * _vm.pajak / 100 + _vm.subtotal
     }
-  })]), _vm._v(" "), _c("div", {
-    staticClass: "col-xs-4"
-  }, [_c("span", {
-    staticClass: "input-group-addon"
-  }, [_vm._v("Disc in %")]), _vm._v(" "), _c("input", {
+  })])]), _vm._v(" "), _c("div", {
+    staticClass: "col-sm-6"
+  }, [_c("div", {
+    staticClass: "form-group"
+  }, [_c("label", {
+    attrs: {
+      "for": "paymentDiscount"
+    }
+  }, [_vm._v("Diskon (%)")]), _vm._v(" "), _c("input", {
     directives: [{
       name: "model",
       rawName: "v-model",
@@ -20603,6 +21121,7 @@ var render = function render() {
     }],
     staticClass: "form-control",
     attrs: {
+      id: "paymentDiscount",
       type: "number",
       step: ".01",
       placeholder: "Diskon"
@@ -20625,7 +21144,13 @@ var render = function render() {
     domProps: {
       value: _vm.subtotaltp * _vm.diskon / 100
     }
-  })])]), _vm._v(" "), _c("br"), _vm._v(" "), _c("select", {
+  })])])]), _vm._v(" "), _c("div", {
+    staticClass: "form-group"
+  }, [_c("label", {
+    attrs: {
+      "for": "paymentMethod"
+    }
+  }, [_vm._v("Metode Pembayaran")]), _vm._v(" "), _c("select", {
     directives: [{
       name: "model",
       rawName: "v-model",
@@ -20633,6 +21158,9 @@ var render = function render() {
       expression: "pembayaran"
     }],
     staticClass: "form-control",
+    attrs: {
+      id: "paymentMethod"
+    },
     on: {
       change: function change($event) {
         var $$selectedVal = Array.prototype.filter.call($event.target.options, function (o) {
@@ -20646,8 +21174,7 @@ var render = function render() {
     }
   }, [_c("option", {
     attrs: {
-      value: "1",
-      selected: ""
+      value: "1"
     }
   }, [_vm._v("Cash")]), _vm._v(" "), _c("option", {
     attrs: {
@@ -20657,7 +21184,13 @@ var render = function render() {
     attrs: {
       value: "3"
     }
-  }, [_vm._v("E-Money")])]), _vm._v(" "), _c("br"), _vm._v(" "), _vm.pembayaran === "1" ? _c("div", [_c("div", {
+  }, [_vm._v("E-Money")])])]), _vm._v(" "), _vm.pembayaran === "1" ? _c("div", [_c("div", {
+    staticClass: "form-group"
+  }, [_c("label", {
+    attrs: {
+      "for": "cashAmount"
+    }
+  }, [_vm._v("Jumlah Bayar")]), _vm._v(" "), _c("div", {
     staticClass: "input-group"
   }, [_c("span", {
     staticClass: "input-group-addon"
@@ -20670,6 +21203,7 @@ var render = function render() {
     }],
     staticClass: "form-control",
     attrs: {
+      id: "cashAmount",
       type: "number",
       placeholder: "Bayar",
       required: ""
@@ -20683,27 +21217,35 @@ var render = function render() {
         _vm.totalBayar = $event.target.value;
       }
     }
-  })]), _vm._v(" "), _c("h3", {
-    staticClass: "profile-username"
-  }, [_vm._v("Kembali : " + _vm._s(_vm._f("currency")(Math.floor(_vm.totalBayar - (_vm.subtotal * _vm.pajak / 100 + _vm.subtotal - _vm.subtotaltp * _vm.diskon / 100)) || 0)))]), _vm._v(" "), _c("p", {
-    staticClass: "text-muted text-center"
+  })])]), _vm._v(" "), _c("p", {
+    staticClass: "detail-change"
+  }, [_vm._v("Kembalian "), _c("strong", [_vm._v(_vm._s(_vm._f("currency")(Math.floor(_vm.totalBayar - (_vm.subtotal * _vm.pajak / 100 + _vm.subtotal - _vm.subtotaltp * _vm.diskon / 100)) || 0)))])]), _vm._v(" "), _c("div", {
+    staticClass: "detail-payment-actions"
   }, [_vm.tombolBayar === true ? _c("button", {
-    staticClass: "btn-sm btn-success",
+    staticClass: "btn btn-success",
     attrs: {
       type: "submit"
     }
   }, [_vm._v("Bayar")]) : _vm._e(), _vm._v(" "), _c("button", {
-    staticClass: "btn-sm btn-success",
+    staticClass: "btn btn-default",
+    attrs: {
+      type: "button"
+    },
     on: {
-      click: function click($event) {
-        return _vm.printBill(_vm.printMe);
-      }
+      click: _vm.printBill
     }
-  }, [_vm._v("Print Bill")])])]) : _vm.pembayaran === "2" ? _c("div", [_c("div", {
-    staticClass: "input-group"
-  }, [_c("span", {
-    staticClass: "input-group-addon"
-  }, [_vm._v("Card Carge %")]), _vm._v(" "), _c("input", {
+  }, [_c("i", {
+    staticClass: "fa fa-print",
+    attrs: {
+      "aria-hidden": "true"
+    }
+  }), _vm._v(" Print Bill")])])]) : _vm.pembayaran === "2" ? _c("div", [_c("div", {
+    staticClass: "form-group"
+  }, [_c("label", {
+    attrs: {
+      "for": "cardCharge"
+    }
+  }, [_vm._v("Biaya Kartu (%)")]), _vm._v(" "), _c("input", {
     directives: [{
       name: "model",
       rawName: "v-model",
@@ -20712,6 +21254,7 @@ var render = function render() {
     }],
     staticClass: "form-control",
     attrs: {
+      id: "cardCharge",
       type: "number",
       step: ".01",
       placeholder: "0"
@@ -20734,11 +21277,13 @@ var render = function render() {
     domProps: {
       value: (_vm.subtotal * _vm.pajak / 100 + _vm.subtotal - (_vm.subtotal * _vm.pajak / 100 + _vm.subtotal) * _vm.diskon / 100) * _vm.taxDebit / 100
     }
-  })]), _vm._v(" "), _c("p"), _c("div", {
-    staticClass: "input-group"
-  }, [_c("span", {
-    staticClass: "input-group-addon"
-  }, [_vm._v("Card No.")]), _vm._v(" "), _c("input", {
+  })]), _vm._v(" "), _c("div", {
+    staticClass: "form-group"
+  }, [_c("label", {
+    attrs: {
+      "for": "cardNumber"
+    }
+  }, [_vm._v("Nomor Kartu")]), _vm._v(" "), _c("input", {
     directives: [{
       name: "model",
       rawName: "v-model",
@@ -20747,6 +21292,7 @@ var render = function render() {
     }],
     staticClass: "form-control",
     attrs: {
+      id: "cardNumber",
       type: "number",
       placeholder: "No Kartu"
     },
@@ -20759,7 +21305,13 @@ var render = function render() {
         _vm.noDebit = $event.target.value;
       }
     }
-  })]), _vm._v(" "), _c("p"), _vm._v(" "), _c("p"), _c("div", {
+  })]), _vm._v(" "), _c("div", {
+    staticClass: "form-group"
+  }, [_c("label", {
+    attrs: {
+      "for": "cardAmount"
+    }
+  }, [_vm._v("Jumlah Bayar")]), _vm._v(" "), _c("div", {
     staticClass: "input-group"
   }, [_c("span", {
     staticClass: "input-group-addon"
@@ -20772,6 +21324,7 @@ var render = function render() {
     }],
     staticClass: "form-control",
     attrs: {
+      id: "cardAmount",
       type: "number",
       placeholder: "Bayar",
       required: ""
@@ -20785,34 +21338,66 @@ var render = function render() {
         _vm.totalBayar = $event.target.value;
       }
     }
-  })]), _vm._v(" "), _c("p"), _vm._v(" "), _c("br"), _vm._v(" "), _c("p", {
-    staticClass: "text-muted text-center"
+  })])]), _vm._v(" "), _c("div", {
+    staticClass: "detail-payment-actions"
   }, [_vm.tombolBayar === true ? _c("button", {
-    staticClass: "btn-sm btn-success",
+    staticClass: "btn btn-success",
     attrs: {
       type: "submit"
     }
   }, [_vm._v("Bayar")]) : _vm._e(), _vm._v(" "), _c("button", {
-    staticClass: "btn-sm btn-success",
+    staticClass: "btn btn-default",
+    attrs: {
+      type: "button"
+    },
     on: {
-      click: function click($event) {
-        return _vm.printBill(_vm.printMe);
-      }
+      click: _vm.printBill
     }
-  }, [_vm._v("Print Bill")])])]) : _vm.pembayaran === "3" ? _c("div", [_vm._v("\n                              Emoney\n                            ")]) : _vm._e()])])])])])])])], 1) : _vm._e()], 1);
+  }, [_c("i", {
+    staticClass: "fa fa-print",
+    attrs: {
+      "aria-hidden": "true"
+    }
+  }), _vm._v(" Print Bill")])])]) : _vm.pembayaran === "3" ? _c("div", [_vm._v("Emoney")]) : _vm._e()])])])])])])])], 1) : _vm._e()], 1);
 };
 var staticRenderFns = [function () {
   var _vm = this,
     _c = _vm._self._c;
   return _c("div", {
-    staticClass: "box-header with-border"
-  }, [_c("h3", {
-    staticClass: "box-title"
-  }, [_vm._v("Billing")])]);
+    staticClass: "detail-panel-title"
+  }, [_c("i", {
+    staticClass: "fa fa-file-text-o",
+    attrs: {
+      "aria-hidden": "true"
+    }
+  }), _vm._v(" Informasi Tagihan")]);
 }, function () {
   var _vm = this,
     _c = _vm._self._c;
-  return _c("thead", [_c("tr", [_c("th", [_vm._v("Nama ")]), _vm._v(" "), _c("th", [_vm._v("Qty")]), _vm._v(" "), _c("th", [_vm._v("Harga")]), _vm._v(" "), _c("th", [_vm._v("Total")]), _vm._v(" "), _c("th", [_vm._v("AKSI")])])]);
+  return _c("div", [_c("h2", [_vm._v("Daftar Pesanan")]), _vm._v(" "), _c("p", {
+    staticClass: "detail-muted"
+  }, [_vm._v("Menu dan jumlah yang dipesan di meja ini.")])]);
+}, function () {
+  var _vm = this,
+    _c = _vm._self._c;
+  return _c("thead", [_c("tr", [_c("th", [_vm._v("Menu")]), _c("th", {
+    staticClass: "text-right"
+  }, [_vm._v("Qty")]), _c("th", {
+    staticClass: "text-right"
+  }, [_vm._v("Harga")]), _c("th", {
+    staticClass: "text-right"
+  }, [_vm._v("Total")]), _c("th", {
+    staticClass: "text-center"
+  }, [_vm._v("Aksi")])])]);
+}, function () {
+  var _vm = this,
+    _c = _vm._self._c;
+  return _c("td", {
+    staticClass: "detail-empty",
+    attrs: {
+      colspan: "5"
+    }
+  }, [_vm._v("Belum ada menu. Pilih "), _c("strong", [_vm._v("Tambah Menu")]), _vm._v(" untuk memulai.")]);
 }, function () {
   var _vm = this,
     _c = _vm._self._c;
@@ -20981,10 +21566,10 @@ render._withStripped = true;
 
 /***/ },
 
-/***/ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/meja/Index.vue?vue&type=template&id=71045a06"
-/*!***************************************************************************************************************************************************************************************************************************************************************************************!*\
-  !*** ./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/meja/Index.vue?vue&type=template&id=71045a06 ***!
-  \***************************************************************************************************************************************************************************************************************************************************************************************/
+/***/ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/meja/Index.vue?vue&type=template&id=71045a06&scoped=true"
+/*!***************************************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/meja/Index.vue?vue&type=template&id=71045a06&scoped=true ***!
+  \***************************************************************************************************************************************************************************************************************************************************************************************************/
 (__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
@@ -20998,23 +21583,149 @@ var render = function render() {
     _c = _vm._self._c;
   return _c("div", {
     staticClass: "card-body"
-  }, [_c("status-login"), _vm._v(" "), _c("h3", [_c("router-link", {
-    staticClass: "btn btn-md btn-success",
+  }, [_c("status-login"), _vm._v(" "), _c("section", {
+    staticClass: "content-header meja-header"
+  }, [_vm._m(0), _vm._v(" "), _c("router-link", {
+    staticClass: "btn btn-success meja-add",
     attrs: {
       to: {
         name: "createMeja"
       }
     }
-  }, [_vm._v("TAMBAH MEJA")])], 1), _vm._v(" "), _vm._l(_vm.posts, function (post) {
-    return _c("div", {
+  }, [_c("i", {
+    staticClass: "fa fa-plus",
+    attrs: {
+      "aria-hidden": "true"
+    }
+  }), _vm._v(" Tambah Meja\n    ")])], 1), _vm._v(" "), _c("section", {
+    staticClass: "content meja-content"
+  }, [_c("div", {
+    staticClass: "meja-summary",
+    attrs: {
+      "aria-label": "Ringkasan meja"
+    }
+  }, [_c("div", {
+    staticClass: "meja-stat"
+  }, [_vm._m(1), _vm._v(" "), _c("div", [_c("span", {
+    staticClass: "meja-stat-label"
+  }, [_vm._v("Total meja")]), _c("strong", [_vm._v(_vm._s(_vm.tablesLoaded ? _vm.posts.length : "-"))])])]), _vm._v(" "), _c("div", {
+    staticClass: "meja-stat"
+  }, [_vm._m(2), _vm._v(" "), _c("div", [_c("span", {
+    staticClass: "meja-stat-label"
+  }, [_vm._v("Meja kosong")]), _c("strong", [_vm._v(_vm._s(_vm.tablesLoaded ? _vm.emptyCount : "-"))])])]), _vm._v(" "), _c("div", {
+    staticClass: "meja-stat"
+  }, [_vm._m(3), _vm._v(" "), _c("div", [_c("span", {
+    staticClass: "meja-stat-label"
+  }, [_vm._v("Meja terisi")]), _c("strong", [_vm._v(_vm._s(_vm.tablesLoaded ? _vm.posts.length - _vm.emptyCount : "-"))])])])]), _vm._v(" "), _c("div", {
+    staticClass: "meja-toolbar"
+  }, [_c("div", {
+    staticClass: "meja-filters",
+    attrs: {
+      "aria-label": "Filter status meja"
+    }
+  }, _vm._l(_vm.tableFilters, function (filter) {
+    return _c("button", {
+      key: filter.value,
+      "class": {
+        "is-active": _vm.tableFilter === filter.value
+      },
+      attrs: {
+        type: "button",
+        "aria-pressed": _vm.tableFilter === filter.value
+      },
+      on: {
+        click: function click($event) {
+          _vm.tableFilter = filter.value;
+        }
+      }
+    }, [_vm._v("\n          " + _vm._s(filter.label) + "\n        ")]);
+  }), 0), _vm._v(" "), _c("div", {
+    staticClass: "meja-search"
+  }, [_c("label", {
+    staticClass: "sr-only",
+    attrs: {
+      "for": "tableSearch"
+    }
+  }, [_vm._v("Cari nomor meja")]), _vm._v(" "), _c("i", {
+    staticClass: "fa fa-search",
+    attrs: {
+      "aria-hidden": "true"
+    }
+  }), _vm._v(" "), _c("input", {
+    directives: [{
+      name: "model",
+      rawName: "v-model.trim",
+      value: _vm.tableSearch,
+      expression: "tableSearch",
+      modifiers: {
+        trim: true
+      }
+    }],
+    staticClass: "form-control",
+    attrs: {
+      id: "tableSearch",
+      type: "search",
+      placeholder: "Cari nomor meja"
+    },
+    domProps: {
+      value: _vm.tableSearch
+    },
+    on: {
+      input: function input($event) {
+        if ($event.target.composing) return;
+        _vm.tableSearch = $event.target.value.trim();
+      },
+      blur: function blur($event) {
+        return _vm.$forceUpdate();
+      }
+    }
+  })])]), _vm._v(" "), _vm.tablesLoaded && _vm.filteredPosts.length === 0 ? _c("p", {
+    staticClass: "meja-empty"
+  }, [_vm._v("\n      " + _vm._s(_vm.posts.length ? "Tidak ada meja yang sesuai dengan pencarian atau filter." : "Belum ada meja.") + "\n    ")]) : _vm._e(), _vm._v(" "), _c("div", {
+    staticClass: "meja-grid"
+  }, _vm._l(_vm.filteredPosts, function (post) {
+    return _c("article", {
       key: post.id,
-      staticClass: "col-lg-3 col-xs-6"
-    }, [post.status === "0" ? _c("div", [_c("div", {
-      staticClass: "small-box bg-green"
+      staticClass: "meja-card",
+      "class": post.status === "0" ? "is-free" : "is-busy"
     }, [_c("div", {
-      staticClass: "inner"
-    }, [_c("h3", [_vm._v("Meja:" + _vm._s(post.noMeja))]), _vm._v(" "), _c("p", [_vm._v(_vm._s(post.paxMeja))]), _vm._v(" "), _c("router-link", {
-      staticClass: "btn btn-md btn-primary",
+      staticClass: "meja-card-top"
+    }, [_c("span", {
+      staticClass: "meja-card-label"
+    }, [_vm._v("MEJA")]), _vm._v(" "), _c("span", {
+      staticClass: "meja-status",
+      "class": post.status === "0" ? "is-free" : "is-busy"
+    }, [_c("span", {
+      staticClass: "meja-status-dot",
+      attrs: {
+        "aria-hidden": "true"
+      }
+    }), _vm._v("\n            " + _vm._s(post.status === "0" ? "Kosong" : "Terisi") + "\n          ")])]), _vm._v(" "), _c("h2", [_vm._v(_vm._s(post.noMeja))]), _vm._v(" "), _c("p", {
+      staticClass: "meja-pax"
+    }, [_c("i", {
+      staticClass: "fa fa-user",
+      attrs: {
+        "aria-hidden": "true"
+      }
+    }), _vm._v(" " + _vm._s(post.paxMeja) + " pax")]), _vm._v(" "), _c("div", {
+      staticClass: "meja-card-actions"
+    }, [post.status === "0" ? [_c("button", {
+      staticClass: "btn btn-success meja-primary-action",
+      attrs: {
+        type: "button"
+      },
+      on: {
+        click: function click($event) {
+          return _vm.openCheckIn(post.id);
+        }
+      }
+    }, [_vm._v("\n              Cek In "), _c("i", {
+      staticClass: "fa fa-arrow-right",
+      attrs: {
+        "aria-hidden": "true"
+      }
+    })]), _vm._v(" "), _c("router-link", {
+      staticClass: "btn btn-primary",
       attrs: {
         to: {
           name: "editMeja",
@@ -21023,23 +21734,8 @@ var render = function render() {
           }
         }
       }
-    }, [_vm._v("EDIT")]), _vm._v(" "), _c("button", {
-      staticClass: "btn btn-md btn-success",
-      on: {
-        click: function click($event) {
-          _vm.showModalCekin = post.id;
-        }
-      }
-    }, [_c("font-awesome-icon", {
-      attrs: {
-        icon: "user-secret"
-      }
-    }), _vm._v("\n                                        CEK IN")], 1)], 1), _vm._v(" "), _vm._m(0, true)])]) : _c("div", [_c("div", {
-      staticClass: "small-box bg-red"
-    }, [_c("div", {
-      staticClass: "inner"
-    }, [_c("h3", [_vm._v("Meja:" + _vm._s(post.noMeja))]), _vm._v(" "), _c("p", [_vm._v(_vm._s(post.paxMeja))]), _vm._v(" "), _c("router-link", {
-      staticClass: "btn btn-md btn-primary",
+    }, [_vm._v("Edit")])] : [_c("router-link", {
+      staticClass: "btn btn-primary meja-primary-action",
       attrs: {
         to: {
           name: "detailMeja",
@@ -21048,16 +21744,23 @@ var render = function render() {
           }
         }
       }
-    }, [_vm._v("Detail")]), _vm._v(" "), _c("button", {
-      staticClass: "btn btn-md btn-danger",
+    }, [_vm._v("\n              Lihat Pesanan "), _c("i", {
+      staticClass: "fa fa-arrow-right",
+      attrs: {
+        "aria-hidden": "true"
+      }
+    })]), _vm._v(" "), _c("button", {
+      staticClass: "btn btn-danger",
+      attrs: {
+        type: "button"
+      },
       on: {
         click: function click($event) {
-          $event.preventDefault();
           return _vm.CancelCekIn(post.id);
         }
       }
-    }, [_vm._v("Cancel")])], 1), _vm._v(" "), _vm._m(1, true)])])]);
-  }), _vm._v(" "), _vm.showModalCekin ? _c("div", [_c("transition", {
+    }, [_vm._v("\n              Cancel\n            ")])]], 2)]);
+  }), 0)]), _vm._v(" "), _vm.showModalCekin ? _c("div", [_c("transition", {
     attrs: {
       name: "modal"
     }
@@ -21068,13 +21771,14 @@ var render = function render() {
   }, [_c("div", {
     staticClass: "modal-dialog"
   }, [_c("div", {
-    staticClass: "modal-content"
+    staticClass: "modal-content meja-modal"
   }, [_c("div", {
     staticClass: "modal-header"
   }, [_c("button", {
-    staticClass: "close",
+    staticClass: "btn btn-danger btn-sm meja-modal-close",
     attrs: {
-      type: "button"
+      type: "button",
+      "aria-label": "Tutup"
     },
     on: {
       click: function click($event) {
@@ -21087,22 +21791,22 @@ var render = function render() {
     }
   }, [_vm._v("×")])]), _vm._v(" "), _c("h4", {
     staticClass: "modal-title"
-  }, [_vm._v("Waiter")])]), _vm._v(" "), _c("div", {
+  }, [_vm._v("Check In Meja")])]), _vm._v(" "), _c("div", {
     staticClass: "modal-body"
-  }, [_vm.waiter ? _c("div", [_c("form", {
+  }, [_c("form", {
     on: {
       submit: function submit($event) {
         $event.preventDefault();
         return _vm.PostCekIn.apply(null, arguments);
       }
     }
-  }, [_c("p", {
-    staticClass: "text-muted text-center"
-  }), _c("div", {
-    staticClass: "input-group"
-  }, [_c("span", {
-    staticClass: "input-group-addon"
-  }, [_vm._v("Waiter Name")]), _vm._v(" "), _c("select", {
+  }, [_c("div", {
+    staticClass: "form-group"
+  }, [_c("label", {
+    attrs: {
+      "for": "waiter"
+    }
+  }, [_vm._v("Nama Pelayan")]), _vm._v(" "), _c("select", {
     directives: [{
       name: "model",
       rawName: "v-model",
@@ -21111,6 +21815,7 @@ var render = function render() {
     }],
     staticClass: "form-control",
     attrs: {
+      id: "waiter",
       required: ""
     },
     on: {
@@ -21124,80 +21829,63 @@ var render = function render() {
         _vm.waiter = $event.target.multiple ? $$selectedVal : $$selectedVal[0];
       }
     }
-  }, _vm._l(_vm.waiters, function (waiter) {
+  }, [_c("option", {
+    attrs: {
+      disabled: ""
+    },
+    domProps: {
+      value: null
+    }
+  }, [_vm._v("Pilih pelayan")]), _vm._v(" "), _vm._l(_vm.waiters, function (waiterOption) {
     return _c("option", {
-      key: waiter.id,
+      key: waiterOption.id,
       domProps: {
-        value: waiter
+        value: waiterOption
       }
-    }, [_vm._v(_vm._s(waiter.name))]);
-  }), 0)]), _vm._v(" "), _c("p"), _vm._v(" "), _c("div", {
-    staticClass: "input-group"
-  }, [_c("input", {
+    }, [_vm._v("\n                        " + _vm._s(waiterOption.name) + "\n                      ")]);
+  })], 2)]), _vm._v(" "), _c("div", {
+    staticClass: "form-group"
+  }, [_c("label", {
+    attrs: {
+      "for": "paxMeja"
+    }
+  }, [_vm._v("Jumlah Pax")]), _vm._v(" "), _c("input", {
     directives: [{
       name: "model",
-      rawName: "v-model",
-      value: _vm.waiter.id,
-      expression: "waiter.id"
-    }],
-    staticClass: "form-control",
-    attrs: {
-      type: "hidden"
-    },
-    domProps: {
-      value: _vm.waiter.id
-    },
-    on: {
-      input: function input($event) {
-        if ($event.target.composing) return;
-        _vm.$set(_vm.waiter, "id", $event.target.value);
-      }
-    }
-  }), _vm._v(" "), _c("input", {
-    attrs: {
-      type: "hidden",
-      name: "noTable"
-    },
-    domProps: {
-      value: _vm.showModalCekin
-    }
-  })]), _vm._v(" "), _c("p", {
-    staticClass: "text-muted text-center"
-  }), _c("div", {
-    staticClass: "input-group"
-  }, [_c("span", {
-    staticClass: "input-group-addon"
-  }, [_vm._v("Pax")]), _vm._v(" "), _c("input", {
-    directives: [{
-      name: "model",
-      rawName: "v-model",
+      rawName: "v-model.number",
       value: _vm.paxMeja,
-      expression: "paxMeja"
+      expression: "paxMeja",
+      modifiers: {
+        number: true
+      }
     }],
     staticClass: "form-control",
     attrs: {
-      type: "number"
+      id: "paxMeja",
+      type: "number",
+      min: "1",
+      step: "1",
+      required: ""
     },
     domProps: {
       value: _vm.paxMeja
     },
     on: {
-      keypress: _vm.onlyNumber,
       input: function input($event) {
         if ($event.target.composing) return;
-        _vm.paxMeja = $event.target.value;
+        _vm.paxMeja = _vm._n($event.target.value);
+      },
+      blur: function blur($event) {
+        return _vm.$forceUpdate();
       }
     }
-  })]), _vm._v(" "), _c("p"), _vm._v(" "), _c("p", {
-    staticClass: "text-muted text-center"
-  }), _c("div", {
-    staticClass: "input-group"
-  }, [_c("button", {
-    staticClass: "btn-sm btn-success",
+  })]), _vm._v(" "), _c("button", {
+    staticClass: "btn btn-success",
     attrs: {
-      type: "submit"
+      type: "submit",
+      disabled: !_vm.waiter
     }
-  }, [_vm._v("Cek In")])]), _vm._v(" "), _c("p")])]) : _c("div", [_vm._v("\n                  no posts\n                ")])])])])])])])], 1) : _vm._e(), _vm._v(" "), _vm.showModalAuth ? _c("div", [_c("transition", {
+  }, [_vm._v("\n                    Cek In\n                  ")])])])])])])])])], 1) : _vm._e(), _vm._v(" "), _vm.showModalAuth ? _c("div", [_c("transition", {
     attrs: {
       name: "modal"
     }
@@ -21208,11 +21896,11 @@ var render = function render() {
   }, [_c("div", {
     staticClass: "modal-dialog"
   }, [_c("div", {
-    staticClass: "modal-content"
+    staticClass: "modal-content meja-modal"
   }, [_c("div", {
     staticClass: "modal-header"
   }, [_c("button", {
-    staticClass: "close",
+    staticClass: "btn btn-danger btn-sm meja-modal-close",
     attrs: {
       type: "button"
     },
@@ -21225,9 +21913,9 @@ var render = function render() {
     attrs: {
       "aria-hidden": "true"
     }
-  }, [_vm._v("×")]), _vm._v("CLOSE\n                ")]), _vm._v(" "), _c("h4", {
+  }, [_vm._v("×")]), _vm._v("\n                  Tutup\n                ")]), _vm._v(" "), _c("h4", {
     staticClass: "modal-title"
-  }, [_vm._v("Auth Require")])]), _vm._v(" "), _c("div", {
+  }, [_vm._v("Otorisasi Diperlukan")])]), _vm._v(" "), _c("div", {
     staticClass: "modal-body"
   }, [_c("form", {
     on: {
@@ -21237,54 +21925,12 @@ var render = function render() {
       }
     }
   }, [_c("div", {
-    staticClass: "form-group has-feedback"
-  }, [_c("input", {
-    directives: [{
-      name: "model",
-      rawName: "v-model",
-      value: _vm.idWillCancel,
-      expression: "idWillCancel"
-    }],
-    staticClass: "form-control",
+    staticClass: "form-group"
+  }, [_c("label", {
     attrs: {
-      type: "hidden",
-      disabled: ""
-    },
-    domProps: {
-      value: _vm.idWillCancel
-    },
-    on: {
-      input: function input($event) {
-        if ($event.target.composing) return;
-        _vm.idWillCancel = $event.target.value;
-      }
+      "for": "authPassword"
     }
-  }), _vm._v(" "), _c("input", {
-    directives: [{
-      name: "model",
-      rawName: "v-model",
-      value: _vm.username,
-      expression: "username"
-    }],
-    staticClass: "form-control",
-    attrs: {
-      type: "hidden",
-      disabled: ""
-    },
-    domProps: {
-      value: _vm.username
-    },
-    on: {
-      input: function input($event) {
-        if ($event.target.composing) return;
-        _vm.username = $event.target.value;
-      }
-    }
-  }), _vm._v(" "), _c("span", {
-    staticClass: "glyphicon glyphicon-envelope form-control-feedback"
-  })]), _vm._v(" "), _c("div", {
-    staticClass: "form-group has-feedback"
-  }, [_c("input", {
+  }, [_vm._v("Kata Sandi Admin")]), _vm._v(" "), _c("input", {
     directives: [{
       name: "model",
       rawName: "v-model",
@@ -21293,8 +21939,10 @@ var render = function render() {
     }],
     staticClass: "form-control",
     attrs: {
+      id: "authPassword",
       type: "password",
-      placeholder: "Password"
+      placeholder: "Password",
+      required: ""
     },
     domProps: {
       value: _vm.password
@@ -21305,34 +21953,53 @@ var render = function render() {
         _vm.password = $event.target.value;
       }
     }
-  }), _vm._v(" "), _c("span", {
-    staticClass: "glyphicon glyphicon-lock form-control-feedback"
-  })]), _vm._v(" "), _c("div", {
-    staticClass: "row"
-  }, [_c("div", {
-    staticClass: "col-xs-4"
-  }, [_c("button", {
-    staticClass: "btn btn-primary btn-block btn-flat",
+  })]), _vm._v(" "), _c("button", {
+    staticClass: "btn btn-primary",
     attrs: {
       type: "submit"
     }
-  }, [_vm._v("Authorize")])])])])])])])])])])], 1) : _vm._e()], 2);
+  }, [_vm._v("\n                    Verifikasi\n                  ")])])])])])])])])], 1) : _vm._e()], 1);
 };
 var staticRenderFns = [function () {
   var _vm = this,
     _c = _vm._self._c;
-  return _c("div", {
-    staticClass: "icon"
+  return _c("div", [_c("p", {
+    staticClass: "meja-eyebrow"
+  }, [_vm._v("OPERASIONAL RESTORAN")]), _vm._v(" "), _c("h1", [_vm._v("Daftar Meja")]), _vm._v(" "), _c("p", {
+    staticClass: "meja-subtitle"
+  }, [_vm._v("Pantau status dan kelola pesanan meja.")])]);
+}, function () {
+  var _vm = this,
+    _c = _vm._self._c;
+  return _c("span", {
+    staticClass: "meja-stat-icon"
   }, [_c("i", {
-    staticClass: "ion ion-bag"
+    staticClass: "fa fa-th-large",
+    attrs: {
+      "aria-hidden": "true"
+    }
   })]);
 }, function () {
   var _vm = this,
     _c = _vm._self._c;
-  return _c("div", {
-    staticClass: "icon"
+  return _c("span", {
+    staticClass: "meja-stat-icon meja-stat-free"
   }, [_c("i", {
-    staticClass: "ion ion-bag"
+    staticClass: "fa fa-check-circle",
+    attrs: {
+      "aria-hidden": "true"
+    }
+  })]);
+}, function () {
+  var _vm = this,
+    _c = _vm._self._c;
+  return _c("span", {
+    staticClass: "meja-stat-icon meja-stat-busy"
+  }, [_c("i", {
+    staticClass: "fa fa-users",
+    attrs: {
+      "aria-hidden": "true"
+    }
   })]);
 }];
 render._withStripped = true;
@@ -41719,30 +42386,6 @@ ___CSS_LOADER_EXPORT___.push([module.id, "\n#tesp { display: block;\n}\n@media p
 
 /***/ },
 
-/***/ "./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/laporan/componentAksiBulanan.vue?vue&type=style&index=0&id=e4e066b6&lang=css"
-/*!*******************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************!*\
-  !*** ./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/laporan/componentAksiBulanan.vue?vue&type=style&index=0&id=e4e066b6&lang=css ***!
-  \*******************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************/
-(module, __webpack_exports__, __webpack_require__) {
-
-"use strict";
-__webpack_require__.r(__webpack_exports__);
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
-/* harmony export */ });
-/* harmony import */ var _node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../../../../node_modules/laravel-mix/node_modules/css-loader/dist/runtime/api.js */ "./node_modules/laravel-mix/node_modules/css-loader/dist/runtime/api.js");
-/* harmony import */ var _node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0__);
-// Imports
-
-var ___CSS_LOADER_EXPORT___ = _node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0___default()(function(i){return i[1]});
-// Module
-___CSS_LOADER_EXPORT___.push([module.id, "\n#printMe { display: none;\n}\n@media print\n    {\nbody * {\n    visibility: hidden;\n}\n#printMe, #printMe * {\n    visibility: visible;\n}\n#printMe {\n    position: absolute;\n    left: 0;\n    top: 0;\n    font-size: 8pt;\n    width: 100%;\n}\n}\n    ", ""]);
-// Exports
-/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (___CSS_LOADER_EXPORT___);
-
-
-/***/ },
-
 /***/ "./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/laporan/laporanPembelianBulanan.vue?vue&type=style&index=0&id=6cec040c&lang=css"
 /*!**********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************!*\
   !*** ./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/laporan/laporanPembelianBulanan.vue?vue&type=style&index=0&id=6cec040c&lang=css ***!
@@ -41784,7 +42427,7 @@ __webpack_require__.r(__webpack_exports__);
 
 var ___CSS_LOADER_EXPORT___ = _node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0___default()(function(i){return i[1]});
 // Module
-___CSS_LOADER_EXPORT___.push([module.id, "\n#printMe { display: none;\n}\n@media print\n\n{\n@page {\n    margin:0;\n}\n#non-printable { display: none;\n}\n#printMe { \n        display: block;\n        font-size: 6px;\n}\n}\n", ""]);
+___CSS_LOADER_EXPORT___.push([module.id, "\n#salesPeriodPrint {\n  display: none;\n}\n.report-total {\n  font-size: 26px;\n  white-space: nowrap;\n}\n@media print {\n@page {\n    margin: 12mm;\n}\n}\n", ""]);
 // Exports
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (___CSS_LOADER_EXPORT___);
 
@@ -41815,10 +42458,10 @@ ___CSS_LOADER_EXPORT___.push([module.id, "\n#printMe { display: none;\n}\n@media
 
 /***/ },
 
-/***/ "./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/laporan/laporanPenjualanBulanan.vue?vue&type=style&index=0&id=14970bba&lang=css"
-/*!**********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************!*\
-  !*** ./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/laporan/laporanPenjualanBulanan.vue?vue&type=style&index=0&id=14970bba&lang=css ***!
-  \**********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************/
+/***/ "./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/laporan/laporanPenjualanBulanan.vue?vue&type=style&index=0&id=14970bba&scoped=true&lang=css"
+/*!**********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/laporan/laporanPenjualanBulanan.vue?vue&type=style&index=0&id=14970bba&scoped=true&lang=css ***!
+  \**********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************/
 (module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
@@ -41832,7 +42475,7 @@ __webpack_require__.r(__webpack_exports__);
 
 var ___CSS_LOADER_EXPORT___ = _node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0___default()(function(i){return i[1]});
 // Module
-___CSS_LOADER_EXPORT___.push([module.id, "\n#printMe { display: none;\n}\n@media print\n\n{\n@page {\n    margin:0;\n}\n#non-printable { display: none;\n}\n#printMe { \n        display: block;\n        font-size: 6px;\n}\n}\n", ""]);
+___CSS_LOADER_EXPORT___.push([module.id, "\n.monthly-report-total[data-v-14970bba] {\r\n  font-size: 26px;\r\n  overflow-wrap: anywhere;\n}\r\n", ""]);
 // Exports
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (___CSS_LOADER_EXPORT___);
 
@@ -41863,9 +42506,33 @@ ___CSS_LOADER_EXPORT___.push([module.id, "\n.data-table {\r\n\tdisplay: grid;\r\
 
 /***/ },
 
-/***/ "./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/meja/Detail.vue?vue&type=style&index=0&id=7ee0c794&lang=css"
+/***/ "./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/meja/Detail.vue?vue&type=style&index=0&id=7ee0c794&scoped=true&lang=css"
+/*!**************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/meja/Detail.vue?vue&type=style&index=0&id=7ee0c794&scoped=true&lang=css ***!
+  \**************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************/
+(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var _node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../../../../node_modules/laravel-mix/node_modules/css-loader/dist/runtime/api.js */ "./node_modules/laravel-mix/node_modules/css-loader/dist/runtime/api.js");
+/* harmony import */ var _node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0__);
+// Imports
+
+var ___CSS_LOADER_EXPORT___ = _node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0___default()(function(i){return i[1]});
+// Module
+___CSS_LOADER_EXPORT___.push([module.id, "\n.meja-detail[data-v-7ee0c794] { padding-top: 20px;\n}\n.detail-heading[data-v-7ee0c794] { margin-bottom: 22px;\n}\n.detail-heading h1[data-v-7ee0c794] { margin: 0 0 7px; color: #1c3028; font-size: 30px; font-weight: 700;\n}\n.detail-back[data-v-7ee0c794] { display: inline-block; margin-bottom: 18px; color: #397c59; font-weight: 600;\n}\n.detail-back i[data-v-7ee0c794] { margin-right: 5px;\n}\n.detail-eyebrow[data-v-7ee0c794] { margin-bottom: 6px; color: #37805d; font-size: 11px; font-weight: 700; letter-spacing: 1.2px;\n}\n.detail-muted[data-v-7ee0c794] { margin: 0; color: #718078;\n}\n.detail-muted i[data-v-7ee0c794] { margin-right: 4px;\n}\n.detail-panel[data-v-7ee0c794] { margin-bottom: 18px; border: 1px solid #e6ede8; border-radius: 12px; background: #fff; box-shadow: 0 3px 14px rgba(27, 55, 39, .04);\n}\n.detail-billing[data-v-7ee0c794] { padding: 20px;\n}\n.detail-panel-title[data-v-7ee0c794] { margin-bottom: 20px; color: #243a2d; font-size: 16px; font-weight: 700;\n}\n.detail-panel-title i[data-v-7ee0c794] { margin-right: 7px; color: #37805d;\n}\n.detail-field[data-v-7ee0c794] { margin-bottom: 15px;\n}\n.detail-field label[data-v-7ee0c794], .detail-modal label[data-v-7ee0c794] { display: block; margin-bottom: 6px; color: #62736a; font-size: 12px; font-weight: 700;\n}\n.detail-field .form-control[data-v-7ee0c794], .detail-modal .form-control[data-v-7ee0c794] { border-color: #dfe8e2; border-radius: 7px; box-shadow: none; font-size: 15px;\n}\n.detail-total[data-v-7ee0c794] { margin: 20px 0 16px; padding: 16px; border-radius: 9px; background: #edf8f1;\n}\n.detail-total span[data-v-7ee0c794], .detail-total small[data-v-7ee0c794] { display: block; color: #5f7c69;\n}\n.detail-total strong[data-v-7ee0c794] { display: block; margin: 5px 0; color: #216f44; font-size: 22px; overflow-wrap: anywhere;\n}\n.detail-total small[data-v-7ee0c794] { font-size: 11px;\n}\n.detail-pay[data-v-7ee0c794], .detail-split[data-v-7ee0c794] { min-height: 40px; border-radius: 7px; font-weight: 600;\n}\n.detail-orders[data-v-7ee0c794] { padding: 20px;\n}\n.detail-orders-heading[data-v-7ee0c794] { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 20px;\n}\n.detail-orders-heading h2[data-v-7ee0c794] { margin: 0 0 6px; color: #243a2d; font-size: 19px; font-weight: 700;\n}\n.detail-actions[data-v-7ee0c794] { display: flex; flex-wrap: wrap; gap: 8px;\n}\n.detail-actions .btn[data-v-7ee0c794] { border-radius: 7px;\n}\n.detail-table[data-v-7ee0c794] { margin-bottom: 0;\n}\n.detail-table thead th[data-v-7ee0c794] { padding: 12px; border-bottom: 1px solid #e7eee9; color: #75867c; font-size: 12px; white-space: nowrap;\n}\n.detail-table tbody td[data-v-7ee0c794] { padding: 14px 12px; border-top: 1px solid #eff3f0; vertical-align: middle;\n}\n.detail-menu-name[data-v-7ee0c794] { color: #2a3d31; font-weight: 600;\n}\n.detail-row-actions[data-v-7ee0c794] { white-space: nowrap;\n}\n.detail-row-actions .btn[data-v-7ee0c794] { border-radius: 6px;\n}\n.detail-empty[data-v-7ee0c794] { padding: 32px 12px !important; color: #718078; text-align: center;\n}\n.detail-modal[data-v-7ee0c794] { padding: 22px;\n}\n.detail-menu-results[data-v-7ee0c794] { max-height: 200px; margin: 5px 0 0; overflow-y: auto;\n}\n.detail-menu-results li[data-v-7ee0c794] { padding: 0;\n}\n.detail-menu-option[data-v-7ee0c794] { display: block; width: 100%; padding: 10px 12px; text-align: left;\n}\n.detail-payment-total[data-v-7ee0c794] { margin-bottom: 20px; padding: 16px; border-radius: 9px; background: #edf8f1;\n}\n.detail-payment-total span[data-v-7ee0c794] { display: block; color: #5f7c69;\n}\n.detail-payment-total strong[data-v-7ee0c794] { display: block; margin-top: 4px; color: #216f44; font-size: 24px; overflow-wrap: anywhere;\n}\n.detail-change[data-v-7ee0c794] { display: flex; justify-content: space-between; gap: 12px; padding: 12px; border-radius: 7px; background: #f5f8f6; color: #51685a;\n}\n.detail-change strong[data-v-7ee0c794] { color: #243a2d;\n}\n.detail-payment-actions[data-v-7ee0c794] { display: flex; flex-wrap: wrap; gap: 8px;\n}\n.detail-payment-actions .btn[data-v-7ee0c794] { min-width: 115px; border-radius: 7px;\n}\n@media (max-width: 767px) {\n.detail-heading h1[data-v-7ee0c794] { font-size: 25px;\n}\n.detail-orders[data-v-7ee0c794], .detail-billing[data-v-7ee0c794] { padding: 16px;\n}\n.detail-actions[data-v-7ee0c794] { width: 100%;\n}\n.detail-actions .btn[data-v-7ee0c794] { flex: 1 1 auto;\n}\n}\r\n", ""]);
+// Exports
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (___CSS_LOADER_EXPORT___);
+
+
+/***/ },
+
+/***/ "./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/meja/Detail.vue?vue&type=style&index=1&id=7ee0c794&lang=css"
 /*!**************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************!*\
-  !*** ./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/meja/Detail.vue?vue&type=style&index=0&id=7ee0c794&lang=css ***!
+  !*** ./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/meja/Detail.vue?vue&type=style&index=1&id=7ee0c794&lang=css ***!
   \**************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************/
 (module, __webpack_exports__, __webpack_require__) {
 
@@ -41880,7 +42547,31 @@ __webpack_require__.r(__webpack_exports__);
 
 var ___CSS_LOADER_EXPORT___ = _node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0___default()(function(i){return i[1]});
 // Module
-___CSS_LOADER_EXPORT___.push([module.id, "\n.autocomplete-box-li:hover {\r\n  background-color: #f2f2f2;\n}\n.autocomplete-box{\r\n  position: absolute;\r\n  z-index: 1;\n}\n.swal2-container {\r\n  z-index: 20000 !important;\n}\n#printMe { display: block;\n}\n#lastOrder { display: block;\n}\n@media print\r\n    {\n@page{\r\n        margin: 0;\r\n        /* width: 90mm; */\r\n        /* height: auto; */\n}\nbody * {\r\n        visibility: hidden;\r\n        /* width: 90mm; */\r\n        height: auto;\n}\n#printMe, #printMe * {\r\n        visibility: visible;\r\n        font-size: 8pt;\n}\n#printMeSplit, #printMeSplit * {\r\n        visibility: visible;\r\n        font-size: 8pt;\n}\n#lastOrder, #lastOrder * {\r\n        visibility: visible;\r\n        font-size: 8pt;\n}\n#printMe {\r\n        position: absolute;\r\n        left: 0;\r\n        top: 0;\r\n        font-size: 8pt;\r\n        width: 100%;\r\n        height: 100%;\n}\n#printMeSplit {\r\n        position: absolute;\r\n        left: 0;\r\n        top: 0;\r\n        font-size: 8pt;\r\n        width: 100%;\r\n        height: 100%;\n}\n#logono {\r\n        width: 90px;\n}\n#lastOrder {\r\n        position: absolute;\r\n        left: 0;\r\n        top: 0;\r\n        font-size: 8pt;\r\n        width: 100%;\r\n        height: 100%;\n}\n}\r\n    ", ""]);
+___CSS_LOADER_EXPORT___.push([module.id, "\n.autocomplete-box-li:hover {\r\n  background-color: #f2f2f2;\n}\n.autocomplete-box{\r\n  position: absolute;\r\n  z-index: 1;\n}\n.swal2-container {\r\n  z-index: 20000 !important;\n}\n#printMe { display: block;\n}\n#lastOrder { display: block;\n}\n@media print\r\n    {\n@page{\r\n        margin: 0;\r\n        /* width: 90mm; */\r\n        /* height: auto; */\n}\nbody * {\r\n        visibility: hidden;\r\n        /* width: 90mm; */\r\n        height: auto;\n}\nbody[data-print-target=\"bill\"] #printMe,\r\n      body[data-print-target=\"bill\"] #printMe * {\r\n        visibility: visible;\r\n        font-size: 8pt;\n}\nbody[data-print-target=\"split\"] #printMeSplit,\r\n      body[data-print-target=\"split\"] #printMeSplit * {\r\n        visibility: visible;\r\n        font-size: 8pt;\n}\nbody[data-print-target=\"bill\"] #printMe,\r\n      body[data-print-target=\"bill\"] #printMe *,\r\n      body[data-print-target=\"split\"] #printMeSplit,\r\n      body[data-print-target=\"split\"] #printMeSplit * {\r\n        font-family: Arial, Helvetica, sans-serif;\r\n        line-height: 1.25;\n}\nbody[data-print-target=\"order\"] #lastOrder,\r\n      body[data-print-target=\"order\"] #lastOrder * {\r\n        visibility: visible;\r\n        font-size: 8pt;\n}\nbody[data-print-target=\"bill\"] #printMe,\r\n      body[data-print-target=\"split\"] #printMeSplit,\r\n      body[data-print-target=\"order\"] #lastOrder {\r\n        position: absolute;\r\n        left: 0;\r\n        top: 0;\r\n        font-size: 8pt;\r\n        width: 100%;\r\n        height: 100%;\n}\n#logono {\r\n        width: 90px;\n}\n}\r\n    ", ""]);
+// Exports
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (___CSS_LOADER_EXPORT___);
+
+
+/***/ },
+
+/***/ "./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/meja/Index.vue?vue&type=style&index=0&id=71045a06&scoped=true&lang=css"
+/*!*************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/meja/Index.vue?vue&type=style&index=0&id=71045a06&scoped=true&lang=css ***!
+  \*************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************/
+(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var _node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../../../../node_modules/laravel-mix/node_modules/css-loader/dist/runtime/api.js */ "./node_modules/laravel-mix/node_modules/css-loader/dist/runtime/api.js");
+/* harmony import */ var _node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0__);
+// Imports
+
+var ___CSS_LOADER_EXPORT___ = _node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0___default()(function(i){return i[1]});
+// Module
+___CSS_LOADER_EXPORT___.push([module.id, "\n.meja-header[data-v-71045a06] { display: flex; align-items: center; justify-content: space-between; gap: 16px;\n}\n.meja-header h1[data-v-71045a06] { margin: 0; color: #1c3028; font-size: 30px; font-weight: 700;\n}\n.meja-eyebrow[data-v-71045a06] { margin: 0 0 6px; color: #37805d; font-size: 11px; font-weight: 700; letter-spacing: 1.3px;\n}\n.meja-subtitle[data-v-71045a06] { margin: 7px 0 0; color: #718078;\n}\n.meja-add[data-v-71045a06] { border-radius: 8px; padding: 10px 16px; white-space: nowrap;\n}\n.meja-content[data-v-71045a06] { padding-top: 24px;\n}\n.meja-summary[data-v-71045a06] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px;\n}\n.meja-stat[data-v-71045a06] { display: flex; align-items: center; gap: 14px; padding: 18px; border: 1px solid #e6ede8; border-radius: 12px; background: #fff;\n}\n.meja-stat-icon[data-v-71045a06] { display: grid; place-items: center; width: 42px; height: 42px; flex-shrink: 0; border-radius: 10px; background: #f0f3f1; color: #62736a; font-size: 19px;\n}\n.meja-stat-free[data-v-71045a06] { background: #e8f6ed; color: #288754;\n}\n.meja-stat-busy[data-v-71045a06] { background: #fff1e9; color: #c16b40;\n}\n.meja-stat-label[data-v-71045a06] { display: block; color: #718078; font-size: 12px;\n}\n.meja-stat strong[data-v-71045a06] { display: block; color: #20352a; font-size: 22px; line-height: 1.25;\n}\n.meja-toolbar[data-v-71045a06] { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin: 24px 0 16px;\n}\n.meja-filters[data-v-71045a06] { display: flex; gap: 6px; padding: 4px; border: 1px solid #e6ede8; border-radius: 9px; background: #fff;\n}\n.meja-filters button[data-v-71045a06] { padding: 7px 12px; border: 0; border-radius: 6px; background: #e5ece7; color: #334d3e;\n}\n.meja-filters button.is-active[data-v-71045a06] { background: #21804b; color: #fff; font-weight: 700;\n}\n.meja-search[data-v-71045a06] { position: relative; width: 240px; max-width: 100%;\n}\n.meja-search i[data-v-71045a06] { position: absolute; top: 11px; left: 12px; color: #89978f;\n}\n.meja-search input[data-v-71045a06] { height: 38px; padding-left: 34px; border-color: #e0e9e3; border-radius: 8px; font-size: 14px;\n}\n.meja-modal .form-control[data-v-71045a06] { border-color: #dfe8e2; border-radius: 7px; font-size: 15px;\n}\n.meja-modal-close[data-v-71045a06] { float: right;\n}\n.meja-grid[data-v-71045a06] { display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 16px;\n}\n.meja-card[data-v-71045a06] { padding: 20px; border: 1px solid transparent; border-radius: 12px; color: #fff; box-shadow: 0 3px 14px rgba(27, 55, 39, .1);\n}\n.meja-card.is-free[data-v-71045a06] { background: #007f44; border-color: #006c39;\n}\n.meja-card.is-busy[data-v-71045a06] { background: #c73e2c; border-color: #b63828;\n}\n.meja-card-top[data-v-71045a06] { display: flex; align-items: center; justify-content: space-between; gap: 8px;\n}\n.meja-card-label[data-v-71045a06] { color: #fff; font-size: 11px; font-weight: 700; letter-spacing: 1px;\n}\n.meja-status[data-v-71045a06] { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 20px; font-size: 12px; font-weight: 700;\n}\n.meja-status.is-free[data-v-71045a06] { background: #e8f6ed; color: #267c4e;\n}\n.meja-status.is-busy[data-v-71045a06] { background: #fff1e9; color: #a8562e;\n}\n.meja-status-dot[data-v-71045a06] { width: 7px; height: 7px; border-radius: 50%; background: currentColor;\n}\n.meja-card h2[data-v-71045a06] { margin: 18px 0 4px; color: #fff; font-size: 32px; font-weight: 700; overflow-wrap: anywhere;\n}\n.meja-pax[data-v-71045a06] { margin-bottom: 20px; color: #fff;\n}\n.meja-pax i[data-v-71045a06] { margin-right: 5px;\n}\n.meja-card-actions[data-v-71045a06] { display: flex; gap: 8px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, .35);\n}\n.meja-card-actions .btn[data-v-71045a06] { border-radius: 7px;\n}\n.meja-primary-action[data-v-71045a06] { flex: 1; text-align: center;\n}\n.meja-primary-action i[data-v-71045a06] { margin-left: 4px;\n}\n.meja-empty[data-v-71045a06] { padding: 28px; border: 1px dashed #dce7df; border-radius: 12px; background: #fff; color: #718078; text-align: center;\n}\n@media (max-width: 600px) {\n.meja-header[data-v-71045a06] { align-items: flex-start;\n}\n.meja-header h1[data-v-71045a06] { font-size: 25px;\n}\n.meja-summary[data-v-71045a06] { grid-template-columns: 1fr; gap: 8px;\n}\n.meja-stat[data-v-71045a06] { padding: 12px;\n}\n.meja-search[data-v-71045a06] { width: 100%;\n}\n.meja-grid[data-v-71045a06] { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));\n}\n}\r\n", ""]);
 // Exports
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (___CSS_LOADER_EXPORT___);
 
@@ -42809,36 +43500,6 @@ var update = _node_modules_laravel_mix_node_modules_style_loader_dist_runtime_in
 
 /***/ },
 
-/***/ "./node_modules/laravel-mix/node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/laporan/componentAksiBulanan.vue?vue&type=style&index=0&id=e4e066b6&lang=css"
-/*!************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************!*\
-  !*** ./node_modules/laravel-mix/node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/laporan/componentAksiBulanan.vue?vue&type=style&index=0&id=e4e066b6&lang=css ***!
-  \************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************/
-(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
-
-"use strict";
-__webpack_require__.r(__webpack_exports__);
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
-/* harmony export */ });
-/* harmony import */ var _node_modules_laravel_mix_node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! !../../../../node_modules/laravel-mix/node_modules/style-loader/dist/runtime/injectStylesIntoStyleTag.js */ "./node_modules/laravel-mix/node_modules/style-loader/dist/runtime/injectStylesIntoStyleTag.js");
-/* harmony import */ var _node_modules_laravel_mix_node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_node_modules_laravel_mix_node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0__);
-/* harmony import */ var _node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_8_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_8_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_componentAksiBulanan_vue_vue_type_style_index_0_id_e4e066b6_lang_css__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! !!../../../../node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!../../../../node_modules/vue-loader/lib/loaders/stylePostLoader.js!../../../../node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./componentAksiBulanan.vue?vue&type=style&index=0&id=e4e066b6&lang=css */ "./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/laporan/componentAksiBulanan.vue?vue&type=style&index=0&id=e4e066b6&lang=css");
-
-            
-
-var options = {};
-
-options.insert = "head";
-options.singleton = false;
-
-var update = _node_modules_laravel_mix_node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0___default()(_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_8_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_8_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_componentAksiBulanan_vue_vue_type_style_index_0_id_e4e066b6_lang_css__WEBPACK_IMPORTED_MODULE_1__["default"], options);
-
-
-
-/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_8_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_8_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_componentAksiBulanan_vue_vue_type_style_index_0_id_e4e066b6_lang_css__WEBPACK_IMPORTED_MODULE_1__["default"].locals || {});
-
-/***/ },
-
 /***/ "./node_modules/laravel-mix/node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/laporan/laporanPembelianBulanan.vue?vue&type=style&index=0&id=6cec040c&lang=css"
 /*!***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************!*\
   !*** ./node_modules/laravel-mix/node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/laporan/laporanPembelianBulanan.vue?vue&type=style&index=0&id=6cec040c&lang=css ***!
@@ -42929,10 +43590,10 @@ var update = _node_modules_laravel_mix_node_modules_style_loader_dist_runtime_in
 
 /***/ },
 
-/***/ "./node_modules/laravel-mix/node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/laporan/laporanPenjualanBulanan.vue?vue&type=style&index=0&id=14970bba&lang=css"
-/*!***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************!*\
-  !*** ./node_modules/laravel-mix/node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/laporan/laporanPenjualanBulanan.vue?vue&type=style&index=0&id=14970bba&lang=css ***!
-  \***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************/
+/***/ "./node_modules/laravel-mix/node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/laporan/laporanPenjualanBulanan.vue?vue&type=style&index=0&id=14970bba&scoped=true&lang=css"
+/*!***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/laravel-mix/node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/laporan/laporanPenjualanBulanan.vue?vue&type=style&index=0&id=14970bba&scoped=true&lang=css ***!
+  \***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************/
 (__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
@@ -42942,7 +43603,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ });
 /* harmony import */ var _node_modules_laravel_mix_node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! !../../../../node_modules/laravel-mix/node_modules/style-loader/dist/runtime/injectStylesIntoStyleTag.js */ "./node_modules/laravel-mix/node_modules/style-loader/dist/runtime/injectStylesIntoStyleTag.js");
 /* harmony import */ var _node_modules_laravel_mix_node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_node_modules_laravel_mix_node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0__);
-/* harmony import */ var _node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_8_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_8_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_laporanPenjualanBulanan_vue_vue_type_style_index_0_id_14970bba_lang_css__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! !!../../../../node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!../../../../node_modules/vue-loader/lib/loaders/stylePostLoader.js!../../../../node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./laporanPenjualanBulanan.vue?vue&type=style&index=0&id=14970bba&lang=css */ "./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/laporan/laporanPenjualanBulanan.vue?vue&type=style&index=0&id=14970bba&lang=css");
+/* harmony import */ var _node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_8_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_8_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_laporanPenjualanBulanan_vue_vue_type_style_index_0_id_14970bba_scoped_true_lang_css__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! !!../../../../node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!../../../../node_modules/vue-loader/lib/loaders/stylePostLoader.js!../../../../node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./laporanPenjualanBulanan.vue?vue&type=style&index=0&id=14970bba&scoped=true&lang=css */ "./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/laporan/laporanPenjualanBulanan.vue?vue&type=style&index=0&id=14970bba&scoped=true&lang=css");
 
             
 
@@ -42951,11 +43612,11 @@ var options = {};
 options.insert = "head";
 options.singleton = false;
 
-var update = _node_modules_laravel_mix_node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0___default()(_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_8_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_8_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_laporanPenjualanBulanan_vue_vue_type_style_index_0_id_14970bba_lang_css__WEBPACK_IMPORTED_MODULE_1__["default"], options);
+var update = _node_modules_laravel_mix_node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0___default()(_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_8_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_8_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_laporanPenjualanBulanan_vue_vue_type_style_index_0_id_14970bba_scoped_true_lang_css__WEBPACK_IMPORTED_MODULE_1__["default"], options);
 
 
 
-/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_8_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_8_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_laporanPenjualanBulanan_vue_vue_type_style_index_0_id_14970bba_lang_css__WEBPACK_IMPORTED_MODULE_1__["default"].locals || {});
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_8_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_8_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_laporanPenjualanBulanan_vue_vue_type_style_index_0_id_14970bba_scoped_true_lang_css__WEBPACK_IMPORTED_MODULE_1__["default"].locals || {});
 
 /***/ },
 
@@ -42989,9 +43650,39 @@ var update = _node_modules_laravel_mix_node_modules_style_loader_dist_runtime_in
 
 /***/ },
 
-/***/ "./node_modules/laravel-mix/node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/meja/Detail.vue?vue&type=style&index=0&id=7ee0c794&lang=css"
+/***/ "./node_modules/laravel-mix/node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/meja/Detail.vue?vue&type=style&index=0&id=7ee0c794&scoped=true&lang=css"
+/*!*******************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/laravel-mix/node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/meja/Detail.vue?vue&type=style&index=0&id=7ee0c794&scoped=true&lang=css ***!
+  \*******************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************/
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var _node_modules_laravel_mix_node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! !../../../../node_modules/laravel-mix/node_modules/style-loader/dist/runtime/injectStylesIntoStyleTag.js */ "./node_modules/laravel-mix/node_modules/style-loader/dist/runtime/injectStylesIntoStyleTag.js");
+/* harmony import */ var _node_modules_laravel_mix_node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_node_modules_laravel_mix_node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0__);
+/* harmony import */ var _node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_8_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_8_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Detail_vue_vue_type_style_index_0_id_7ee0c794_scoped_true_lang_css__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! !!../../../../node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!../../../../node_modules/vue-loader/lib/loaders/stylePostLoader.js!../../../../node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./Detail.vue?vue&type=style&index=0&id=7ee0c794&scoped=true&lang=css */ "./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/meja/Detail.vue?vue&type=style&index=0&id=7ee0c794&scoped=true&lang=css");
+
+
+
+var options = {};
+
+options.insert = "head";
+options.singleton = false;
+
+var update = _node_modules_laravel_mix_node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0___default()(_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_8_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_8_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Detail_vue_vue_type_style_index_0_id_7ee0c794_scoped_true_lang_css__WEBPACK_IMPORTED_MODULE_1__["default"], options);
+
+
+
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_8_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_8_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Detail_vue_vue_type_style_index_0_id_7ee0c794_scoped_true_lang_css__WEBPACK_IMPORTED_MODULE_1__["default"].locals || {});
+
+/***/ },
+
+/***/ "./node_modules/laravel-mix/node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/meja/Detail.vue?vue&type=style&index=1&id=7ee0c794&lang=css"
 /*!*******************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************!*\
-  !*** ./node_modules/laravel-mix/node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/meja/Detail.vue?vue&type=style&index=0&id=7ee0c794&lang=css ***!
+  !*** ./node_modules/laravel-mix/node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/meja/Detail.vue?vue&type=style&index=1&id=7ee0c794&lang=css ***!
   \*******************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************/
 (__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
@@ -43002,7 +43693,37 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ });
 /* harmony import */ var _node_modules_laravel_mix_node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! !../../../../node_modules/laravel-mix/node_modules/style-loader/dist/runtime/injectStylesIntoStyleTag.js */ "./node_modules/laravel-mix/node_modules/style-loader/dist/runtime/injectStylesIntoStyleTag.js");
 /* harmony import */ var _node_modules_laravel_mix_node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_node_modules_laravel_mix_node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0__);
-/* harmony import */ var _node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_8_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_8_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Detail_vue_vue_type_style_index_0_id_7ee0c794_lang_css__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! !!../../../../node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!../../../../node_modules/vue-loader/lib/loaders/stylePostLoader.js!../../../../node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./Detail.vue?vue&type=style&index=0&id=7ee0c794&lang=css */ "./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/meja/Detail.vue?vue&type=style&index=0&id=7ee0c794&lang=css");
+/* harmony import */ var _node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_8_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_8_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Detail_vue_vue_type_style_index_1_id_7ee0c794_lang_css__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! !!../../../../node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!../../../../node_modules/vue-loader/lib/loaders/stylePostLoader.js!../../../../node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./Detail.vue?vue&type=style&index=1&id=7ee0c794&lang=css */ "./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/meja/Detail.vue?vue&type=style&index=1&id=7ee0c794&lang=css");
+
+
+
+var options = {};
+
+options.insert = "head";
+options.singleton = false;
+
+var update = _node_modules_laravel_mix_node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0___default()(_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_8_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_8_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Detail_vue_vue_type_style_index_1_id_7ee0c794_lang_css__WEBPACK_IMPORTED_MODULE_1__["default"], options);
+
+
+
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_8_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_8_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Detail_vue_vue_type_style_index_1_id_7ee0c794_lang_css__WEBPACK_IMPORTED_MODULE_1__["default"].locals || {});
+
+/***/ },
+
+/***/ "./node_modules/laravel-mix/node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/meja/Index.vue?vue&type=style&index=0&id=71045a06&scoped=true&lang=css"
+/*!******************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/laravel-mix/node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/meja/Index.vue?vue&type=style&index=0&id=71045a06&scoped=true&lang=css ***!
+  \******************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************/
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var _node_modules_laravel_mix_node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! !../../../../node_modules/laravel-mix/node_modules/style-loader/dist/runtime/injectStylesIntoStyleTag.js */ "./node_modules/laravel-mix/node_modules/style-loader/dist/runtime/injectStylesIntoStyleTag.js");
+/* harmony import */ var _node_modules_laravel_mix_node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_node_modules_laravel_mix_node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0__);
+/* harmony import */ var _node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_8_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_8_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Index_vue_vue_type_style_index_0_id_71045a06_scoped_true_lang_css__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! !!../../../../node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!../../../../node_modules/vue-loader/lib/loaders/stylePostLoader.js!../../../../node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./Index.vue?vue&type=style&index=0&id=71045a06&scoped=true&lang=css */ "./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/meja/Index.vue?vue&type=style&index=0&id=71045a06&scoped=true&lang=css");
 
             
 
@@ -43011,11 +43732,11 @@ var options = {};
 options.insert = "head";
 options.singleton = false;
 
-var update = _node_modules_laravel_mix_node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0___default()(_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_8_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_8_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Detail_vue_vue_type_style_index_0_id_7ee0c794_lang_css__WEBPACK_IMPORTED_MODULE_1__["default"], options);
+var update = _node_modules_laravel_mix_node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0___default()(_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_8_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_8_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Index_vue_vue_type_style_index_0_id_71045a06_scoped_true_lang_css__WEBPACK_IMPORTED_MODULE_1__["default"], options);
 
 
 
-/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_8_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_8_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Detail_vue_vue_type_style_index_0_id_7ee0c794_lang_css__WEBPACK_IMPORTED_MODULE_1__["default"].locals || {});
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_8_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_8_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Index_vue_vue_type_style_index_0_id_71045a06_scoped_true_lang_css__WEBPACK_IMPORTED_MODULE_1__["default"].locals || {});
 
 /***/ },
 
@@ -92611,17 +93332,15 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ });
 /* harmony import */ var _componentAksiBulanan_vue_vue_type_template_id_e4e066b6__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./componentAksiBulanan.vue?vue&type=template&id=e4e066b6 */ "./resources/js/components/laporan/componentAksiBulanan.vue?vue&type=template&id=e4e066b6");
 /* harmony import */ var _componentAksiBulanan_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./componentAksiBulanan.vue?vue&type=script&lang=js */ "./resources/js/components/laporan/componentAksiBulanan.vue?vue&type=script&lang=js");
-/* harmony import */ var _componentAksiBulanan_vue_vue_type_style_index_0_id_e4e066b6_lang_css__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./componentAksiBulanan.vue?vue&type=style&index=0&id=e4e066b6&lang=css */ "./resources/js/components/laporan/componentAksiBulanan.vue?vue&type=style&index=0&id=e4e066b6&lang=css");
-/* harmony import */ var _node_modules_vue_loader_lib_runtime_componentNormalizer_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! !../../../../node_modules/vue-loader/lib/runtime/componentNormalizer.js */ "./node_modules/vue-loader/lib/runtime/componentNormalizer.js");
+/* harmony import */ var _node_modules_vue_loader_lib_runtime_componentNormalizer_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! !../../../../node_modules/vue-loader/lib/runtime/componentNormalizer.js */ "./node_modules/vue-loader/lib/runtime/componentNormalizer.js");
 
 
 
-;
 
 
 /* normalize component */
-
-var component = (0,_node_modules_vue_loader_lib_runtime_componentNormalizer_js__WEBPACK_IMPORTED_MODULE_3__["default"])(
+;
+var component = (0,_node_modules_vue_loader_lib_runtime_componentNormalizer_js__WEBPACK_IMPORTED_MODULE_2__["default"])(
   _componentAksiBulanan_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_1__["default"],
   _componentAksiBulanan_vue_vue_type_template_id_e4e066b6__WEBPACK_IMPORTED_MODULE_0__.render,
   _componentAksiBulanan_vue_vue_type_template_id_e4e066b6__WEBPACK_IMPORTED_MODULE_0__.staticRenderFns,
@@ -92937,9 +93656,9 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
 /* harmony export */ });
-/* harmony import */ var _laporanPenjualanBulanan_vue_vue_type_template_id_14970bba__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./laporanPenjualanBulanan.vue?vue&type=template&id=14970bba */ "./resources/js/components/laporan/laporanPenjualanBulanan.vue?vue&type=template&id=14970bba");
+/* harmony import */ var _laporanPenjualanBulanan_vue_vue_type_template_id_14970bba_scoped_true__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./laporanPenjualanBulanan.vue?vue&type=template&id=14970bba&scoped=true */ "./resources/js/components/laporan/laporanPenjualanBulanan.vue?vue&type=template&id=14970bba&scoped=true");
 /* harmony import */ var _laporanPenjualanBulanan_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./laporanPenjualanBulanan.vue?vue&type=script&lang=js */ "./resources/js/components/laporan/laporanPenjualanBulanan.vue?vue&type=script&lang=js");
-/* harmony import */ var _laporanPenjualanBulanan_vue_vue_type_style_index_0_id_14970bba_lang_css__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./laporanPenjualanBulanan.vue?vue&type=style&index=0&id=14970bba&lang=css */ "./resources/js/components/laporan/laporanPenjualanBulanan.vue?vue&type=style&index=0&id=14970bba&lang=css");
+/* harmony import */ var _laporanPenjualanBulanan_vue_vue_type_style_index_0_id_14970bba_scoped_true_lang_css__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./laporanPenjualanBulanan.vue?vue&type=style&index=0&id=14970bba&scoped=true&lang=css */ "./resources/js/components/laporan/laporanPenjualanBulanan.vue?vue&type=style&index=0&id=14970bba&scoped=true&lang=css");
 /* harmony import */ var _node_modules_vue_loader_lib_runtime_componentNormalizer_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! !../../../../node_modules/vue-loader/lib/runtime/componentNormalizer.js */ "./node_modules/vue-loader/lib/runtime/componentNormalizer.js");
 
 
@@ -92951,11 +93670,11 @@ __webpack_require__.r(__webpack_exports__);
 
 var component = (0,_node_modules_vue_loader_lib_runtime_componentNormalizer_js__WEBPACK_IMPORTED_MODULE_3__["default"])(
   _laporanPenjualanBulanan_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_1__["default"],
-  _laporanPenjualanBulanan_vue_vue_type_template_id_14970bba__WEBPACK_IMPORTED_MODULE_0__.render,
-  _laporanPenjualanBulanan_vue_vue_type_template_id_14970bba__WEBPACK_IMPORTED_MODULE_0__.staticRenderFns,
+  _laporanPenjualanBulanan_vue_vue_type_template_id_14970bba_scoped_true__WEBPACK_IMPORTED_MODULE_0__.render,
+  _laporanPenjualanBulanan_vue_vue_type_template_id_14970bba_scoped_true__WEBPACK_IMPORTED_MODULE_0__.staticRenderFns,
   false,
   null,
-  null,
+  "14970bba",
   null
   
 )
@@ -93061,25 +93780,27 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
 /* harmony export */ });
-/* harmony import */ var _Detail_vue_vue_type_template_id_7ee0c794__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./Detail.vue?vue&type=template&id=7ee0c794 */ "./resources/js/components/meja/Detail.vue?vue&type=template&id=7ee0c794");
+/* harmony import */ var _Detail_vue_vue_type_template_id_7ee0c794_scoped_true__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./Detail.vue?vue&type=template&id=7ee0c794&scoped=true */ "./resources/js/components/meja/Detail.vue?vue&type=template&id=7ee0c794&scoped=true");
 /* harmony import */ var _Detail_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./Detail.vue?vue&type=script&lang=js */ "./resources/js/components/meja/Detail.vue?vue&type=script&lang=js");
-/* harmony import */ var _Detail_vue_vue_type_style_index_0_id_7ee0c794_lang_css__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./Detail.vue?vue&type=style&index=0&id=7ee0c794&lang=css */ "./resources/js/components/meja/Detail.vue?vue&type=style&index=0&id=7ee0c794&lang=css");
-/* harmony import */ var _node_modules_vue_loader_lib_runtime_componentNormalizer_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! !../../../../node_modules/vue-loader/lib/runtime/componentNormalizer.js */ "./node_modules/vue-loader/lib/runtime/componentNormalizer.js");
+/* harmony import */ var _Detail_vue_vue_type_style_index_0_id_7ee0c794_scoped_true_lang_css__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./Detail.vue?vue&type=style&index=0&id=7ee0c794&scoped=true&lang=css */ "./resources/js/components/meja/Detail.vue?vue&type=style&index=0&id=7ee0c794&scoped=true&lang=css");
+/* harmony import */ var _Detail_vue_vue_type_style_index_1_id_7ee0c794_lang_css__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./Detail.vue?vue&type=style&index=1&id=7ee0c794&lang=css */ "./resources/js/components/meja/Detail.vue?vue&type=style&index=1&id=7ee0c794&lang=css");
+/* harmony import */ var _node_modules_vue_loader_lib_runtime_componentNormalizer_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! !../../../../node_modules/vue-loader/lib/runtime/componentNormalizer.js */ "./node_modules/vue-loader/lib/runtime/componentNormalizer.js");
 
 
 
 ;
 
 
+
 /* normalize component */
 
-var component = (0,_node_modules_vue_loader_lib_runtime_componentNormalizer_js__WEBPACK_IMPORTED_MODULE_3__["default"])(
+var component = (0,_node_modules_vue_loader_lib_runtime_componentNormalizer_js__WEBPACK_IMPORTED_MODULE_4__["default"])(
   _Detail_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_1__["default"],
-  _Detail_vue_vue_type_template_id_7ee0c794__WEBPACK_IMPORTED_MODULE_0__.render,
-  _Detail_vue_vue_type_template_id_7ee0c794__WEBPACK_IMPORTED_MODULE_0__.staticRenderFns,
+  _Detail_vue_vue_type_template_id_7ee0c794_scoped_true__WEBPACK_IMPORTED_MODULE_0__.render,
+  _Detail_vue_vue_type_template_id_7ee0c794_scoped_true__WEBPACK_IMPORTED_MODULE_0__.staticRenderFns,
   false,
   null,
-  null,
+  "7ee0c794",
   null
   
 )
@@ -93143,23 +93864,25 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
 /* harmony export */ });
-/* harmony import */ var _Index_vue_vue_type_template_id_71045a06__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./Index.vue?vue&type=template&id=71045a06 */ "./resources/js/components/meja/Index.vue?vue&type=template&id=71045a06");
+/* harmony import */ var _Index_vue_vue_type_template_id_71045a06_scoped_true__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./Index.vue?vue&type=template&id=71045a06&scoped=true */ "./resources/js/components/meja/Index.vue?vue&type=template&id=71045a06&scoped=true");
 /* harmony import */ var _Index_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./Index.vue?vue&type=script&lang=js */ "./resources/js/components/meja/Index.vue?vue&type=script&lang=js");
-/* harmony import */ var _node_modules_vue_loader_lib_runtime_componentNormalizer_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! !../../../../node_modules/vue-loader/lib/runtime/componentNormalizer.js */ "./node_modules/vue-loader/lib/runtime/componentNormalizer.js");
+/* harmony import */ var _Index_vue_vue_type_style_index_0_id_71045a06_scoped_true_lang_css__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./Index.vue?vue&type=style&index=0&id=71045a06&scoped=true&lang=css */ "./resources/js/components/meja/Index.vue?vue&type=style&index=0&id=71045a06&scoped=true&lang=css");
+/* harmony import */ var _node_modules_vue_loader_lib_runtime_componentNormalizer_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! !../../../../node_modules/vue-loader/lib/runtime/componentNormalizer.js */ "./node_modules/vue-loader/lib/runtime/componentNormalizer.js");
 
 
 
+;
 
 
 /* normalize component */
-;
-var component = (0,_node_modules_vue_loader_lib_runtime_componentNormalizer_js__WEBPACK_IMPORTED_MODULE_2__["default"])(
+
+var component = (0,_node_modules_vue_loader_lib_runtime_componentNormalizer_js__WEBPACK_IMPORTED_MODULE_3__["default"])(
   _Index_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_1__["default"],
-  _Index_vue_vue_type_template_id_71045a06__WEBPACK_IMPORTED_MODULE_0__.render,
-  _Index_vue_vue_type_template_id_71045a06__WEBPACK_IMPORTED_MODULE_0__.staticRenderFns,
+  _Index_vue_vue_type_template_id_71045a06_scoped_true__WEBPACK_IMPORTED_MODULE_0__.render,
+  _Index_vue_vue_type_template_id_71045a06_scoped_true__WEBPACK_IMPORTED_MODULE_0__.staticRenderFns,
   false,
   null,
-  null,
+  "71045a06",
   null
   
 )
@@ -95234,19 +95957,19 @@ __webpack_require__.r(__webpack_exports__);
 
 /***/ },
 
-/***/ "./resources/js/components/laporan/laporanPenjualanBulanan.vue?vue&type=template&id=14970bba"
-/*!***************************************************************************************************!*\
-  !*** ./resources/js/components/laporan/laporanPenjualanBulanan.vue?vue&type=template&id=14970bba ***!
-  \***************************************************************************************************/
+/***/ "./resources/js/components/laporan/laporanPenjualanBulanan.vue?vue&type=template&id=14970bba&scoped=true"
+/*!***************************************************************************************************************!*\
+  !*** ./resources/js/components/laporan/laporanPenjualanBulanan.vue?vue&type=template&id=14970bba&scoped=true ***!
+  \***************************************************************************************************************/
 (__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   render: () => (/* reexport safe */ _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_laporanPenjualanBulanan_vue_vue_type_template_id_14970bba__WEBPACK_IMPORTED_MODULE_0__.render),
-/* harmony export */   staticRenderFns: () => (/* reexport safe */ _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_laporanPenjualanBulanan_vue_vue_type_template_id_14970bba__WEBPACK_IMPORTED_MODULE_0__.staticRenderFns)
+/* harmony export */   render: () => (/* reexport safe */ _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_laporanPenjualanBulanan_vue_vue_type_template_id_14970bba_scoped_true__WEBPACK_IMPORTED_MODULE_0__.render),
+/* harmony export */   staticRenderFns: () => (/* reexport safe */ _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_laporanPenjualanBulanan_vue_vue_type_template_id_14970bba_scoped_true__WEBPACK_IMPORTED_MODULE_0__.staticRenderFns)
 /* harmony export */ });
-/* harmony import */ var _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_laporanPenjualanBulanan_vue_vue_type_template_id_14970bba__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!../../../../node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./laporanPenjualanBulanan.vue?vue&type=template&id=14970bba */ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/laporan/laporanPenjualanBulanan.vue?vue&type=template&id=14970bba");
+/* harmony import */ var _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_laporanPenjualanBulanan_vue_vue_type_template_id_14970bba_scoped_true__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!../../../../node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./laporanPenjualanBulanan.vue?vue&type=template&id=14970bba&scoped=true */ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/laporan/laporanPenjualanBulanan.vue?vue&type=template&id=14970bba&scoped=true");
 
 
 /***/ },
@@ -95285,19 +96008,19 @@ __webpack_require__.r(__webpack_exports__);
 
 /***/ },
 
-/***/ "./resources/js/components/meja/Detail.vue?vue&type=template&id=7ee0c794"
-/*!*******************************************************************************!*\
-  !*** ./resources/js/components/meja/Detail.vue?vue&type=template&id=7ee0c794 ***!
-  \*******************************************************************************/
+/***/ "./resources/js/components/meja/Detail.vue?vue&type=template&id=7ee0c794&scoped=true"
+/*!*******************************************************************************************!*\
+  !*** ./resources/js/components/meja/Detail.vue?vue&type=template&id=7ee0c794&scoped=true ***!
+  \*******************************************************************************************/
 (__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   render: () => (/* reexport safe */ _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Detail_vue_vue_type_template_id_7ee0c794__WEBPACK_IMPORTED_MODULE_0__.render),
-/* harmony export */   staticRenderFns: () => (/* reexport safe */ _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Detail_vue_vue_type_template_id_7ee0c794__WEBPACK_IMPORTED_MODULE_0__.staticRenderFns)
+/* harmony export */   render: () => (/* reexport safe */ _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Detail_vue_vue_type_template_id_7ee0c794_scoped_true__WEBPACK_IMPORTED_MODULE_0__.render),
+/* harmony export */   staticRenderFns: () => (/* reexport safe */ _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Detail_vue_vue_type_template_id_7ee0c794_scoped_true__WEBPACK_IMPORTED_MODULE_0__.staticRenderFns)
 /* harmony export */ });
-/* harmony import */ var _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Detail_vue_vue_type_template_id_7ee0c794__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!../../../../node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./Detail.vue?vue&type=template&id=7ee0c794 */ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/meja/Detail.vue?vue&type=template&id=7ee0c794");
+/* harmony import */ var _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Detail_vue_vue_type_template_id_7ee0c794_scoped_true__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!../../../../node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./Detail.vue?vue&type=template&id=7ee0c794&scoped=true */ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/meja/Detail.vue?vue&type=template&id=7ee0c794&scoped=true");
 
 
 /***/ },
@@ -95319,19 +96042,19 @@ __webpack_require__.r(__webpack_exports__);
 
 /***/ },
 
-/***/ "./resources/js/components/meja/Index.vue?vue&type=template&id=71045a06"
-/*!******************************************************************************!*\
-  !*** ./resources/js/components/meja/Index.vue?vue&type=template&id=71045a06 ***!
-  \******************************************************************************/
+/***/ "./resources/js/components/meja/Index.vue?vue&type=template&id=71045a06&scoped=true"
+/*!******************************************************************************************!*\
+  !*** ./resources/js/components/meja/Index.vue?vue&type=template&id=71045a06&scoped=true ***!
+  \******************************************************************************************/
 (__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   render: () => (/* reexport safe */ _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Index_vue_vue_type_template_id_71045a06__WEBPACK_IMPORTED_MODULE_0__.render),
-/* harmony export */   staticRenderFns: () => (/* reexport safe */ _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Index_vue_vue_type_template_id_71045a06__WEBPACK_IMPORTED_MODULE_0__.staticRenderFns)
+/* harmony export */   render: () => (/* reexport safe */ _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Index_vue_vue_type_template_id_71045a06_scoped_true__WEBPACK_IMPORTED_MODULE_0__.render),
+/* harmony export */   staticRenderFns: () => (/* reexport safe */ _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Index_vue_vue_type_template_id_71045a06_scoped_true__WEBPACK_IMPORTED_MODULE_0__.staticRenderFns)
 /* harmony export */ });
-/* harmony import */ var _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Index_vue_vue_type_template_id_71045a06__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!../../../../node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./Index.vue?vue&type=template&id=71045a06 */ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/meja/Index.vue?vue&type=template&id=71045a06");
+/* harmony import */ var _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Index_vue_vue_type_template_id_71045a06_scoped_true__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!../../../../node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./Index.vue?vue&type=template&id=71045a06&scoped=true */ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/meja/Index.vue?vue&type=template&id=71045a06&scoped=true");
 
 
 /***/ },
@@ -95996,19 +96719,6 @@ __webpack_require__.r(__webpack_exports__);
 
 /***/ },
 
-/***/ "./resources/js/components/laporan/componentAksiBulanan.vue?vue&type=style&index=0&id=e4e066b6&lang=css"
-/*!**************************************************************************************************************!*\
-  !*** ./resources/js/components/laporan/componentAksiBulanan.vue?vue&type=style&index=0&id=e4e066b6&lang=css ***!
-  \**************************************************************************************************************/
-(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
-
-"use strict";
-__webpack_require__.r(__webpack_exports__);
-/* harmony import */ var _node_modules_laravel_mix_node_modules_style_loader_dist_cjs_js_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_8_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_8_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_componentAksiBulanan_vue_vue_type_style_index_0_id_e4e066b6_lang_css__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../node_modules/laravel-mix/node_modules/style-loader/dist/cjs.js!../../../../node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!../../../../node_modules/vue-loader/lib/loaders/stylePostLoader.js!../../../../node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./componentAksiBulanan.vue?vue&type=style&index=0&id=e4e066b6&lang=css */ "./node_modules/laravel-mix/node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/laporan/componentAksiBulanan.vue?vue&type=style&index=0&id=e4e066b6&lang=css");
-
-
-/***/ },
-
 /***/ "./resources/js/components/laporan/laporanPembelianBulanan.vue?vue&type=style&index=0&id=6cec040c&lang=css"
 /*!*****************************************************************************************************************!*\
   !*** ./resources/js/components/laporan/laporanPembelianBulanan.vue?vue&type=style&index=0&id=6cec040c&lang=css ***!
@@ -96048,15 +96758,15 @@ __webpack_require__.r(__webpack_exports__);
 
 /***/ },
 
-/***/ "./resources/js/components/laporan/laporanPenjualanBulanan.vue?vue&type=style&index=0&id=14970bba&lang=css"
-/*!*****************************************************************************************************************!*\
-  !*** ./resources/js/components/laporan/laporanPenjualanBulanan.vue?vue&type=style&index=0&id=14970bba&lang=css ***!
-  \*****************************************************************************************************************/
+/***/ "./resources/js/components/laporan/laporanPenjualanBulanan.vue?vue&type=style&index=0&id=14970bba&scoped=true&lang=css"
+/*!*****************************************************************************************************************************!*\
+  !*** ./resources/js/components/laporan/laporanPenjualanBulanan.vue?vue&type=style&index=0&id=14970bba&scoped=true&lang=css ***!
+  \*****************************************************************************************************************************/
 (__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
 __webpack_require__.r(__webpack_exports__);
-/* harmony import */ var _node_modules_laravel_mix_node_modules_style_loader_dist_cjs_js_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_8_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_8_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_laporanPenjualanBulanan_vue_vue_type_style_index_0_id_14970bba_lang_css__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../node_modules/laravel-mix/node_modules/style-loader/dist/cjs.js!../../../../node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!../../../../node_modules/vue-loader/lib/loaders/stylePostLoader.js!../../../../node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./laporanPenjualanBulanan.vue?vue&type=style&index=0&id=14970bba&lang=css */ "./node_modules/laravel-mix/node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/laporan/laporanPenjualanBulanan.vue?vue&type=style&index=0&id=14970bba&lang=css");
+/* harmony import */ var _node_modules_laravel_mix_node_modules_style_loader_dist_cjs_js_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_8_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_8_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_laporanPenjualanBulanan_vue_vue_type_style_index_0_id_14970bba_scoped_true_lang_css__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../node_modules/laravel-mix/node_modules/style-loader/dist/cjs.js!../../../../node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!../../../../node_modules/vue-loader/lib/loaders/stylePostLoader.js!../../../../node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./laporanPenjualanBulanan.vue?vue&type=style&index=0&id=14970bba&scoped=true&lang=css */ "./node_modules/laravel-mix/node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/laporan/laporanPenjualanBulanan.vue?vue&type=style&index=0&id=14970bba&scoped=true&lang=css");
 
 
 /***/ },
@@ -96074,15 +96784,41 @@ __webpack_require__.r(__webpack_exports__);
 
 /***/ },
 
-/***/ "./resources/js/components/meja/Detail.vue?vue&type=style&index=0&id=7ee0c794&lang=css"
+/***/ "./resources/js/components/meja/Detail.vue?vue&type=style&index=0&id=7ee0c794&scoped=true&lang=css"
+/*!*********************************************************************************************************!*\
+  !*** ./resources/js/components/meja/Detail.vue?vue&type=style&index=0&id=7ee0c794&scoped=true&lang=css ***!
+  \*********************************************************************************************************/
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */ var _node_modules_laravel_mix_node_modules_style_loader_dist_cjs_js_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_8_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_8_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Detail_vue_vue_type_style_index_0_id_7ee0c794_scoped_true_lang_css__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../node_modules/laravel-mix/node_modules/style-loader/dist/cjs.js!../../../../node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!../../../../node_modules/vue-loader/lib/loaders/stylePostLoader.js!../../../../node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./Detail.vue?vue&type=style&index=0&id=7ee0c794&scoped=true&lang=css */ "./node_modules/laravel-mix/node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/meja/Detail.vue?vue&type=style&index=0&id=7ee0c794&scoped=true&lang=css");
+
+
+/***/ },
+
+/***/ "./resources/js/components/meja/Detail.vue?vue&type=style&index=1&id=7ee0c794&lang=css"
 /*!*********************************************************************************************!*\
-  !*** ./resources/js/components/meja/Detail.vue?vue&type=style&index=0&id=7ee0c794&lang=css ***!
+  !*** ./resources/js/components/meja/Detail.vue?vue&type=style&index=1&id=7ee0c794&lang=css ***!
   \*********************************************************************************************/
 (__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
 __webpack_require__.r(__webpack_exports__);
-/* harmony import */ var _node_modules_laravel_mix_node_modules_style_loader_dist_cjs_js_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_8_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_8_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Detail_vue_vue_type_style_index_0_id_7ee0c794_lang_css__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../node_modules/laravel-mix/node_modules/style-loader/dist/cjs.js!../../../../node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!../../../../node_modules/vue-loader/lib/loaders/stylePostLoader.js!../../../../node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./Detail.vue?vue&type=style&index=0&id=7ee0c794&lang=css */ "./node_modules/laravel-mix/node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/meja/Detail.vue?vue&type=style&index=0&id=7ee0c794&lang=css");
+/* harmony import */ var _node_modules_laravel_mix_node_modules_style_loader_dist_cjs_js_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_8_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_8_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Detail_vue_vue_type_style_index_1_id_7ee0c794_lang_css__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../node_modules/laravel-mix/node_modules/style-loader/dist/cjs.js!../../../../node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!../../../../node_modules/vue-loader/lib/loaders/stylePostLoader.js!../../../../node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./Detail.vue?vue&type=style&index=1&id=7ee0c794&lang=css */ "./node_modules/laravel-mix/node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/meja/Detail.vue?vue&type=style&index=1&id=7ee0c794&lang=css");
+
+
+/***/ },
+
+/***/ "./resources/js/components/meja/Index.vue?vue&type=style&index=0&id=71045a06&scoped=true&lang=css"
+/*!********************************************************************************************************!*\
+  !*** ./resources/js/components/meja/Index.vue?vue&type=style&index=0&id=71045a06&scoped=true&lang=css ***!
+  \********************************************************************************************************/
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */ var _node_modules_laravel_mix_node_modules_style_loader_dist_cjs_js_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_8_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_8_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Index_vue_vue_type_style_index_0_id_71045a06_scoped_true_lang_css__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../node_modules/laravel-mix/node_modules/style-loader/dist/cjs.js!../../../../node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!../../../../node_modules/vue-loader/lib/loaders/stylePostLoader.js!../../../../node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./Index.vue?vue&type=style&index=0&id=71045a06&scoped=true&lang=css */ "./node_modules/laravel-mix/node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-8.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-8.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/js/components/meja/Index.vue?vue&type=style&index=0&id=71045a06&scoped=true&lang=css");
 
 
 /***/ },

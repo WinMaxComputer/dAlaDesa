@@ -65,12 +65,7 @@ class penjualanController extends Controller
     }
     public function laporanBulanan(Request $request)
     {
-
-        $bulan = DB::table('tblPenjualan as w')
-                ->select(array(DB::Raw('sum(w.totalNota) as total'),DB::Raw('sum(w.taxNota) as ppn'),DB::Raw('sum(w.diskonNota) as diskon'),DB::Raw('sum(w.chargeNota) as charge'),DB::Raw('w.tglNota')))
-                ->groupBy('w.tglNota')
-                ->orderBy('w.tglNota')
-                ->get();
+        $bulan = $this->rekapPenjualanHarian()->get();
         return response([
                     'success' => true,
                     'message' => 'List Semua SPenjualan',
@@ -79,38 +74,61 @@ class penjualanController extends Controller
     }
     public function laporanBulananSorting(Request $request)
     {
-
-        $startDate1 = $request->input('startDate');
-        $endDate1 = $request->input('endDate');
-        $startDate = $startDate1." 00:00:00";
-        $endDate = $endDate1." 23:59:59";
-        // $startDate = $request->input('startDate');
-        // $endDate = $request->input('endDate');
-
-        $bulan = DB::table('tblPenjualan as w')
-                ->select(array(DB::Raw('sum(w.totalNota) as total'),DB::Raw('sum(w.pax) as pax'),DB::Raw('sum(w.taxNota) as ppn'),DB::Raw('sum(w.diskonNota) as diskon'),DB::Raw('sum(w.chargeNota) as charge'),DB::Raw('w.tglNota')))
-                ->groupBy('w.tglNota')
-                ->orderBy('w.tglNota')
-                ->whereBetween('w.tglNota', [$startDate, $endDate])
-                ->get();
-                $NotalTOtal = Penjualan::whereBetween('tglNota', [$startDate, $endDate])->sum('totalNota');
-                $pajakSum = Penjualan::whereBetween('tglNota', [$startDate, $endDate])->sum('taxNota');
-                $diskonSum = Penjualan::whereBetween('tglNota', [$startDate, $endDate])->sum('diskonNota');
-                $chargeSum = Penjualan::whereBetween('tglNota', [$startDate, $endDate])->sum('chargeNota');
-                $paxSum = Penjualan::whereBetween('tglNota', [$startDate, $endDate])->sum('pax');
+        $validated = $request->validate([
+            'startDate' => 'required|date_format:Y/m/d',
+            'endDate' => 'required|date_format:Y/m/d|after_or_equal:startDate',
+        ]);
+        $startDate = str_replace('/', '-', $validated['startDate']);
+        $endDate = str_replace('/', '-', $validated['endDate']);
+        $tanggal = "REPLACE(SUBSTR(w.tglNota, 1, 10), '/', '-')";
+        $bulan = $this->rekapPenjualanHarian()
+            ->whereRaw("$tanggal >= ? AND $tanggal <= ?", [$startDate, $endDate])
+            ->get();
 
         return response([
                     'success' => true,
                     'message' => 'List Semua SPenjualan',
                     'startDate' => $startDate,
                     'endDate' => $endDate,
-                    'notaSum' => $NotalTOtal,
-                    'pajakSum' => $pajakSum,
-                    'diskonSum' => $diskonSum,
-                    'chargeSum' => $chargeSum,
-                    'paxSum' => $paxSum,
+                    'notaSum' => $bulan->sum('total'),
+                    'jumlahNota' => $bulan->sum('jumlahNota'),
+                    'pajakSum' => $bulan->sum('ppn'),
+                    'diskonSum' => $bulan->sum('diskon'),
+                    'chargeSum' => $bulan->sum('charge'),
+                    'paxSum' => $bulan->sum('pax'),
                     'data' => $bulan
                 ], 200);
+    }
+
+    private function rekapPenjualanHarian()
+    {
+        $tanggal = "REPLACE(SUBSTR(w.tglNota, 1, 10), '/', '-')";
+
+        return DB::table('tblPenjualan as w')
+            ->selectRaw("$tanggal as tglNota, COUNT(*) as jumlahNota")
+            ->selectRaw('COALESCE(SUM(w.totalNota), 0) as total, COALESCE(SUM(w.pax), 0) as pax')
+            ->selectRaw('COALESCE(SUM(w.taxNota), 0) as ppn, COALESCE(SUM(w.diskonNota), 0) as diskon, COALESCE(SUM(w.chargeNota), 0) as charge')
+            ->groupByRaw($tanggal)
+            ->orderBy('tglNota');
+    }
+
+    public function detailPenjualanHarian(Request $request)
+    {
+        $validated = $request->validate([
+            'tanggal' => 'required|date_format:Y-m-d',
+        ]);
+        $posts = DB::table('tblPenjualan')
+            ->whereRaw("REPLACE(SUBSTR(tglNota, 1, 10), '/', '-') = ?", [$validated['tanggal']])
+            ->orderBy('tglNota')
+            ->get();
+
+        return response([
+            'success' => true,
+            'data' => $posts,
+            'notaSum' => $posts->sum('totalNota'),
+            'pajakSum' => $posts->sum('taxNota'),
+            'diskonSum' => $posts->sum('diskonNota'),
+        ], 200);
     }
     public function sorting(Request $request)
     {

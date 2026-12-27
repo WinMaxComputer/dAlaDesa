@@ -1,6 +1,6 @@
 <template>
     <div >
-        <button  @click="loadDetailPembelian()">
+        <button type="button" class="btn btn-primary btn-sm" aria-label="Detail pembelian" @click="loadDetailPembelian()">
             <i class="fa fa-eye"></i>
         </button>
        

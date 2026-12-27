@@ -41,6 +41,15 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:400,600,700,300italic,400italic,600italic">
 
   <style>
+    .login-route .main-sidebar,
+    .login-route .sidebar-toggle {
+      display: none;
+    }
+    .login-route .content-wrapper,
+    .login-route .main-footer {
+      margin-left: 0 !important;
+      transform: none !important;
+    }
     .pwa-notices {
       position: fixed;
       z-index: 9997;

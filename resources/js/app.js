@@ -358,5 +358,9 @@ const router = new VueRouter({
     routes: routes
 });
 
+router.afterEach(to => {
+    document.body.classList.toggle('login-route', to.name === 'home');
+});
+
 const app = new Vue(Vue.util.extend({ router }, App)).$mount('#app');
 

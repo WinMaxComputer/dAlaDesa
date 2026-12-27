@@ -4,7 +4,7 @@
 <head>
   @include('includes.head')
 </head>
-<body class="hold-transition fixed skin-blue sidebar-mini sidebar-collapse">
+<body class="hold-transition fixed skin-blue sidebar-mini sidebar-collapse{{ request()->is('/') ? ' login-route' : '' }}">
 <div class="wrapper">
 <div class="pwa-notices">
   <div id="pwa-network-status" class="pwa-notice" role="status" aria-live="polite" hidden>

@@ -41,7 +41,7 @@
             <button type="button" class="btn btn-success btn-block detail-pay" @click="showModalBayar = true">
               <i class="fa fa-credit-card" aria-hidden="true"></i> Pembayaran
             </button>
-            <button type="button" class="btn btn-default btn-block detail-split" @click="opensplit(trxs)">
+            <button type="button" class="btn btn-default btn-block detail-split" :disabled="splitLoading" @click="opensplit">
               Split Payment
             </button>
           </div>
@@ -613,11 +613,11 @@
                     </tr>
                   </thead>
                   <tbody>
-                    <tr v-for="(trx, index) in crt" :key="trx.index" >
+                    <tr v-for="(trx, index) in crt" :key="trx.id" >
                       <td v-if="trx.qtyTmp > 0">{{ trx.nmBarangTmp }} </td>
                       <td v-if="trx.qtyTmp > 0">{{ trx.hrgJualTmp | currency }}</td>
                       <td v-if="trx.qtyTmp > 0">
-                        <input type="number" v-model="qtySplit[index]" />
+                        <input type="number" min="1" :max="trx.qtyTmp" step="1" v-model="qtySplit[index]" :disabled="splitSaving" />
                           <div hidden>
                           <vue-numeric-input v-model="qtySplit[index]" :min="0" :max="trx.qtyTmp" :value="1" required></vue-numeric-input>
                           </div>
@@ -625,7 +625,7 @@
                       <td v-if="trx.qtyTmp > 0">{{ trx.hrgJualTmp * qtySplit[index] | currency }}</td>
                       <td v-if="trx.qtyTmp > 0" class="text-center">
                         <div v-if="qtySplit[index] >= '1'">
-                          <button @click.prevent="updateItem(barcode = trx.id, index, trx)" class="btn btn-success">Tambah</button>
+                          <button @click.prevent="updateItem(trx.id, index)" class="btn btn-success" :disabled="splitSaving">Tambah</button>
                         </div>
                       </td>
                     </tr>
@@ -651,7 +651,7 @@
                       <td>{{ trx.qtyTmp }}</td>
                       <td>{{ trx.hrgJualTmp * trx.qtyTmp | currency }}</td>
                       <td>
-                        <button @click.prevent="batalItem(barcode = trx.id, index, trx)" class="btn btn-danger">Batal</button>
+                        <button @click.prevent="batalItem(trx.id)" class="btn btn-danger" :disabled="splitSaving">Batal</button>
                       </td>
                   </tr>
                   </tbody>
@@ -695,7 +695,7 @@
                                   <input type="hidden" class="form-control" :value="Math.floor(totalBayarS - ((totalItem * pajak / 100 + totalItem) - (totalItem * diskon / 100)))" :name="kembalianS" >
                                   <h3 class="profile-username ">Kembali : {{ Math.floor(totalBayarS - ((totalItem * pajak / 100 + totalItem) - (totalItem * diskon / 100)))  || 0 | currency  }}</h3>
                                   <p class="text-muted text-center">
-                                  <button type="submit" v-on:click="addG()" class="btn btn-success" v-if="tombolBayar === true" >Bayar</button> 
+                                  <button type="submit" class="btn btn-success" v-if="tombolBayar === true" :disabled="splitSaving">Bayar</button>
                                   </p>
                             </div>
                             <div v-else-if="pembayaran === '2'">
@@ -718,7 +718,7 @@
                                   </p>  
                                   <br>
                                   <p class="text-muted text-center">
-                                  <button type="submit" v-on:click="addG()" class="btn btn-success" v-if="tombolBayar === true" >Bayar</button>       
+                                  <button type="submit" class="btn btn-success" v-if="tombolBayar === true" :disabled="splitSaving">Bayar</button>
                                           
                                   </p>
                             </div>
@@ -1036,6 +1036,7 @@
 
     #printMe { display: block; }
     #lastOrder { display: block; }
+    #receipt-print-container { display: none; }
 
     @media print
     {
@@ -1045,44 +1046,25 @@
         /* height: auto; */
         
       }
-      body * {
-        visibility: hidden;
-        /* width: 90mm; */
-        height: auto;
+      body[data-print-target] > :not(#receipt-print-container) {
+        display: none !important;
       }
-      body[data-print-target="bill"] #printMe,
-      body[data-print-target="bill"] #printMe * {
+      body[data-print-target] #receipt-print-container,
+      body[data-print-target] #receipt-print-container * {
         visibility: visible;
         font-size: 8pt;
-      }
-      body[data-print-target="split"] #printMeSplit,
-      body[data-print-target="split"] #printMeSplit * {
-        visibility: visible;
-        font-size: 8pt;
-      }
-      body[data-print-target="bill"] #printMe,
-      body[data-print-target="bill"] #printMe *,
-      body[data-print-target="split"] #printMeSplit,
-      body[data-print-target="split"] #printMeSplit * {
         font-family: Arial, Helvetica, sans-serif;
         line-height: 1.25;
       }
-      body[data-print-target="order"] #lastOrder,
-      body[data-print-target="order"] #lastOrder * {
-        visibility: visible;
-        font-size: 8pt;
-        
-      }
-
-      body[data-print-target="bill"] #printMe,
-      body[data-print-target="split"] #printMeSplit,
-      body[data-print-target="order"] #lastOrder {
-        position: absolute;
-        left: 0;
-        top: 0;
-        font-size: 8pt;
+      body[data-print-target] #receipt-print-container,
+      body[data-print-target] #receipt-print-container #printMe,
+      body[data-print-target] #receipt-print-container #printMeSplit {
+        display: block;
         width: 100%;
-        height: 100%;
+        height: auto;
+      }
+      body[data-print-target] #receipt-print-container .table-responsive {
+        overflow: visible;
       }
       #logono {
         width: 90px;
@@ -1174,6 +1156,8 @@
               crt: [],
               splitNota: [],
               groupNota: 0,
+              splitLoading: false,
+              splitSaving: false,
               kembalianS: '',
               tombolBayar: true,
               //waitername : this.waiter.name,
@@ -1205,17 +1189,6 @@
             this.ListOrder1();
             this.loadPelanggan();
             this.adminuser = this.$session.get('roleID');
-            localStorage.setItem('notaSplit', '[]');
-            if(localStorage.getItem('cartItems') != null){
-              this.crt = JSON.parse(localStorage.getItem('cartItems'));
-              // localStorage.setItem('cartItems',JSON.stringify(trxs));
-            }else{
-              localStorage.setItem('cartItems', '[]');
-            }
-            
-            
-            
-            
         },
         watch: {
           post: function() {
@@ -1291,148 +1264,116 @@
                   alert('gagal login')
                 });
           },
-          addG: function() {
-              this.groupNota++
-          },
-          opensplit(trxs){
-            this.showModalSplit = true;
-            history.pushState(null, null, location.href);
-                    window.onpopstate = function () {
-                        history.go(1);
-                    };
-            // let cartItems = this.orders;
-            // localStorage.setItem('cartItems', '[]');
-            if(localStorage.getItem('cartItems') === '[]'){
-              localStorage.setItem('cartItems',JSON.stringify(trxs));
-              this.getCart();
-              this.getSplitNota();
-            }else{
-              // var cartItems = JSON.parse(localStorage.getItem('cartItems'));
-              // var $ada = cartItems.filter(d => d.noMejaTmp === this.mj);
-              // if($ada != null){
-                this.getCart();
-                this.getSplitNota();
-              // }else{
-              //   cartItems.push(trxs);
-              //   localStorage.setItem('cartItems',JSON.stringify(cartItems));
-              //   this.getCart();
-              // this.getSplitNota();
-              // }
-            }           
-          },
-          getCart: function() {
-                //  if (this.crt === null){
-                //       this.crt = localStorage.setItem('cartItems', '[]');
-                //  }else{
-                   this.crt = JSON.parse(localStorage.getItem('cartItems'));
-                      // const cartItems = JSON.parse(localStorage.getItem('cartItems'));
-                      // const objIndex = cartItems.findIndex((e => e.noMejaTmp === '15'));
-                      // this.crt = cartItems.filter(b => b.noMejaTmp === this.mj);
-                      this.isicart = Object.keys(JSON.parse(localStorage.getItem('cartItems'))).length;
-                 // }
-            },
-          getSplitNota: function() {
-                 if (this.splitNota === null){
-                      this.splitNota = localStorage.setItem('notaSplit', '[]');
-                 }else{
-                      this.splitNota = JSON.parse(localStorage.getItem('notaSplit'));
-                      // var notaSplit = JSON.parse(localStorage.getItem('notaSplit'));
-                      // this.splitNota = notaSplit.filter(d => d.noMejaTmp === this.mj);
-                      // this.isicart = JSON.parse(localStorage.getItem('notaSplit')).length;
-                 }
-            },
-          updateItem(barcode, index, trx) {
-                const cartItems = JSON.parse(localStorage.getItem('cartItems'));
-                const objIndex = cartItems.findIndex((e => e.id === barcode));
-                const newQty = parseInt(this.qtySplit[index]) ;
-                cartItems[objIndex].qtyTmp = cartItems[objIndex].qtyTmp - parseInt(newQty);
-                localStorage.setItem('cartItems',JSON.stringify(cartItems));
-                //alert('Quantity Update')
-                this.getCart();
-                this.isicart = Object.keys(JSON.parse(localStorage.getItem('cartItems'))).length;
-
-                // notaSplit.push(trx); 
-                // localStorage.setItem('cartItems',JSON.stringify(cartItems));
-                // localStorage.setItem('notaSplit',JSON.stringify(trx));
-                  let notaSplit;
-                    if (localStorage.getItem('notaSplit')===null){
-                        notaSplit = [];
-                    }else{
-                        notaSplit = JSON.parse(localStorage.getItem('notaSplit'));
-                    
-                        const oldItems = JSON.parse(localStorage.getItem('notaSplit')) || [];
-                        const existingItem = oldItems.find(({ id }) => id === trx.id);
-                        if (existingItem) {
-                            const objIndex = notaSplit.findIndex((e => e.id === trx.id));
-                            const oldQty = notaSplit[objIndex].qtyTmp;
-                            const newQty = parseInt(oldQty) + parseInt(this.qtySplit[index]) ;
-                            notaSplit[objIndex].qtyTmp = parseInt(newQty);
-                            localStorage.setItem('notaSplit',JSON.stringify(notaSplit));
-                            this.$swal.fire({
-                              position: 'center',
-                              icon: 'success',
-                              title: 'Quantity Update',
-                              showConfirmButton: false,
-                              timer: 1500
-                            });
-                            // alert('Quantity Update')
-                            this.qtySplit[index] = 0;
-                            this.getCart();
-                            this.getSplitNota();
-                            this.isiNotaSplit = Object.keys(JSON.parse(localStorage.getItem('notaSplit'))).length;
-                        }else{
-                        notaSplit.push(trx);
-                        const objIndex = notaSplit.findIndex((e => e.id === trx.id));
-                        notaSplit[objIndex].qtyTmp = parseInt(this.qtySplit[index]);  
-                        localStorage.setItem('notaSplit',JSON.stringify(notaSplit));
-                        this.getCart();
-                        this.getSplitNota();
-                        this.isiNotaSplit = Object.keys(JSON.parse(localStorage.getItem('notaSplit'))).length;
-                        this.$swal.fire({
-                          position: 'center',
-                          icon: 'success',
-                          title: trx.nmBarangTmp + 'Menu di tambahkan',
-                          showConfirmButton: false,
-                          timer: 1500
-                        });
-                        // alert(trx.nmBarangTmp + " berhasil disimpan")
-                        this.qtySplit[index] = 0;
-                        }
-                        // this.qtySplit = 0 ;
-                    }
-            },
-            batalItem(barcode, index, trx){
-              const newCart = JSON.parse(localStorage.getItem('notaSplit'));
-              const oldNota = JSON.parse(localStorage.getItem('notaSplit')) || [];
-              const existingNota = oldNota.find(({ id }) => id === trx.id); 
-              if (existingNota) {
-                  const objIndex = newCart.findIndex((e => e.id === trx.id));
-                  const oldQty = oldNota[objIndex].qtyTmp;
-
-                  const newCartItem = JSON.parse(localStorage.getItem('cartItems'));
-                  const objIndexItem = newCartItem.findIndex((a => a.id === trx.id));
-                  const oldQtyItem = newCartItem[objIndexItem].qtyTmp;
-                  // const nQty = oldItems[objIndex].qtyTmp;
-                  const newQty = parseInt(oldQty) + parseInt(oldQtyItem) ;
-                  newCartItem[objIndexItem].qtyTmp = parseInt(newQty);
-                  localStorage.setItem('cartItems',JSON.stringify(newCartItem));
-
-                  const filtered = newCart.filter(c => c.id !== trx.id);
-                  localStorage.setItem('notaSplit', JSON.stringify(filtered));
-                  this.$swal.fire({
-                          position: 'center',
-                          icon: 'success',
-                          title: 'Quantity Update',
-                          showConfirmButton: false,
-                          timer: 1500
-                        });
-                  // alert('Quantity Update')
-                  this.getCart();
-                  this.getSplitNota();
-              }else{
-                console.log("tidak ada barangnya");
+          async opensplit() {
+            if (this.splitLoading) return;
+            if (this._splitPosting || this._printingReceipt) {
+              alert('Tunggu pembayaran dan preview cetak selesai.');
+              return;
+            }
+            if (!this.noNota) {
+              alert('Nomor nota belum tersedia. Silakan coba lagi.');
+              return;
+            }
+            const table = String(this.$route.params.id);
+            const invoice = this.noNota;
+            this.splitLoading = true;
+            try {
+              const [ordersResponse, paymentsResponse] = await Promise.all([
+                this.axios.post(`/api/transaksi/${table}`),
+                this.axios.get(`/api/grouppayment/${encodeURIComponent(invoice)}`)
+              ]);
+              if (this._isDestroyed || String(this.$route.params.id) !== table || this.noNota !== invoice) return;
+              const orders = ordersResponse.data.data;
+              const payments = paymentsResponse.data.databarang;
+              if (!ordersResponse.data.success || !paymentsResponse.data.success ||
+                  !Array.isArray(orders) || !Array.isArray(payments)) {
+                throw new Error('Data pesanan atau pembayaran split tidak tersedia.');
               }
-            },
+              const paidByItem = new Map();
+              let group = 0;
+              for (const payment of payments) {
+                const qty = Number(payment.qtyBarang);
+                const paymentGroup = Number(payment.groupNota);
+                if (String(payment.noMeja) !== table || !Number.isInteger(qty) || qty <= 0 ||
+                    !Number.isInteger(paymentGroup) || paymentGroup < 0) {
+                  throw new Error('Data pembayaran split tidak sesuai dengan meja ini.');
+                }
+                const code = String(payment.kdBarang);
+                paidByItem.set(code, (paidByItem.get(code) || 0) + qty);
+                group = Math.max(group, paymentGroup);
+              }
+              const pending = this._splitTable === table && this._splitInvoice === invoice && !this.splitSaving
+                ? this.splitNota : [];
+              const selectedById = new Map(pending.map(item => [String(item.id), Number(item.qtyTmp)]));
+              const seenCodes = new Set();
+              const selected = [];
+              const cart = orders.map(item => {
+                const code = String(item.kdBarangTmp);
+                const qty = Number(item.qtyTmp);
+                const selectedQty = selectedById.get(String(item.id)) || 0;
+                const paidQty = paidByItem.get(code) || 0;
+                if (String(item.noMejaTmp) !== table || seenCodes.has(code) ||
+                    !Number.isInteger(qty) || qty < 0 || !Number.isInteger(selectedQty) ||
+                    selectedQty < 0 || paidQty + selectedQty > qty) {
+                  throw new Error('Jumlah pesanan telah berubah atau tidak sesuai dengan pembayaran split.');
+                }
+                seenCodes.add(code);
+                paidByItem.delete(code);
+                selectedById.delete(String(item.id));
+                const orderItem = { ...item, noNotaTmp: invoice };
+                if (selectedQty) selected.push({ ...orderItem, qtyTmp: selectedQty });
+                return { ...orderItem, qtyTmp: qty - paidQty - selectedQty };
+              });
+              if (paidByItem.size || selectedById.size) {
+                throw new Error('Barang yang sudah dipilih atau dibayar tidak ditemukan di pesanan meja.');
+              }
+              this.trxs = orders;
+              this.crt = cart;
+              this.splitNota = selected;
+              this.qtySplit = cart.map(() => 0);
+              this.groupNota = group;
+              this.splitSaving = false;
+              if (this._splitTable !== table || this._splitInvoice !== invoice) this.totalBayarS = '';
+              this._splitTable = table;
+              this._splitInvoice = invoice;
+              this.showModalSplit = true;
+              history.pushState(null, null, location.href);
+              window.onpopstate = function () {
+                history.go(1);
+              };
+            } catch (error) {
+              console.error('Gagal memuat split bill:', error);
+              alert('Tidak dapat memuat split bill: ' + error.message);
+            } finally {
+              this.splitLoading = false;
+            }
+          },
+          updateItem(id, index) {
+            const item = this.crt[index];
+            const qty = Number(this.qtySplit[index]);
+            if (!item || item.id !== id || !Number.isInteger(qty) || qty < 1 || qty > item.qtyTmp) {
+              alert('Jumlah harus berupa bilangan bulat dan tidak melebihi sisa pesanan.');
+              return;
+            }
+            const selected = this.splitNota.find(entry => entry.id === id);
+            item.qtyTmp -= qty;
+            if (selected) {
+              selected.qtyTmp += qty;
+            } else {
+              this.splitNota.push({ ...item, qtyTmp: qty });
+            }
+            this.$set(this.qtySplit, index, 0);
+          },
+          batalItem(id) {
+            const item = this.crt.find(entry => entry.id === id);
+            const index = this.splitNota.findIndex(entry => entry.id === id);
+            if (!item || index < 0) {
+              alert('Barang split tidak ditemukan. Tutup dan buka kembali Split Payment.');
+              return;
+            }
+            item.qtyTmp += this.splitNota[index].qtyTmp;
+            this.splitNota.splice(index, 1);
+          },
           select_menu(menu){
                 this.post2.id = menu.id
                 this.post2.nmMenu = menu.nmMenu
@@ -1471,25 +1412,68 @@
             cekStok() {
                 this.brg = this.post1 - this.qtyBarang;
             },
-            printBill() {
-              this.printSection('bill');
+            printBill(onComplete) {
+              this.printSection('bill', typeof onComplete === 'function' ? onComplete : null);
             },
-            printBillSplit() {
-              this.printSection('split');
+            printBillSplit(onComplete) {
+              this.printSection('split', onComplete);
             },
-            printSection(target) {
-              const body = document.body;
-              const previousTarget = body.getAttribute('data-print-target');
-              body.setAttribute('data-print-target', target);
-              try {
-                window.print();
-              } finally {
-                if (previousTarget === null) {
-                  body.removeAttribute('data-print-target');
-                } else {
-                  body.setAttribute('data-print-target', previousTarget);
-                }
+            printSection(target, onComplete) {
+              if (this._printingReceipt) {
+                alert(onComplete
+                  ? 'Pembayaran sudah tersimpan. Tutup preview cetak sebelumnya; jangan mengulangi pembayaran.'
+                  : 'Tutup preview cetak sebelumnya sebelum mencetak lagi.');
+                return;
               }
+              this._printingReceipt = true;
+              this.$nextTick(() => {
+                if (this._isDestroyed) {
+                  this._printingReceipt = false;
+                  return;
+                }
+                const receiptId = target === 'bill' ? 'printMe' : 'printMeSplit';
+                const receipt = document.getElementById(receiptId);
+                if (!receipt) {
+                  this._printingReceipt = false;
+                  alert(onComplete
+                    ? 'Pembayaran sudah tersimpan, tetapi nota tidak tersedia untuk dicetak. Jangan mengulangi pembayaran.'
+                    : 'Nota tidak tersedia untuk dicetak.');
+                  return;
+                }
+                const body = document.body;
+                const previousTarget = body.getAttribute('data-print-target');
+                const printContainer = document.createElement('div');
+                printContainer.id = 'receipt-print-container';
+                printContainer.appendChild(receipt.cloneNode(true));
+                body.appendChild(printContainer);
+                const cleanup = () => {
+                  window.removeEventListener('afterprint', afterPrint);
+                  body.removeChild(printContainer);
+                  if (previousTarget === null) {
+                    body.removeAttribute('data-print-target');
+                  } else {
+                    body.setAttribute('data-print-target', previousTarget);
+                  }
+                  this._printingReceipt = false;
+                  this._cleanupPrint = null;
+                };
+                const afterPrint = () => {
+                  cleanup();
+                  if (onComplete) onComplete();
+                };
+                this._cleanupPrint = cleanup;
+                body.setAttribute('data-print-target', target);
+                window.addEventListener('afterprint', afterPrint);
+                try {
+                  window.print();
+                } catch (error) {
+                  cleanup();
+                  console.error('Gagal membuka preview cetak nota:', error);
+                  alert(onComplete
+                    ? 'Pembayaran sudah tersimpan, tetapi preview nota gagal dibuka. Jangan mengulangi pembayaran.'
+                    : 'Gagal membuka preview cetak nota. Silakan coba lagi.');
+                }
+              });
             },
             openOrder(){
               this.showModalOrder = true;
@@ -1839,13 +1823,13 @@
                             hrgJualTmp: item.hrgJual,
                             totalTmp: item.total
                           }));
-                          this.printBill()
-                          // this.totalBayar = '';
-                          localStorage.removeItem('cartItems');
-                          setTimeout(function(){
+                          this.printBill(() => {
+                            setTimeout(() => {
                               window.location.href = '/meja';
                               this.tombolBayar = true;
-                          }, 13000);           
+                            }, 13000);
+                          });
+                          // this.totalBayar = '';
                   }).catch(error => {
                       alert('error! bro');
                       //console.log(error.response.message)
@@ -1859,33 +1843,46 @@
             //     }, 3000);    
             // },
             PostSplit() {
-              var isiform = this.splitNota;
-              var gr = this.groupNota;
-              var bs = this.totalBayarS;
-              var km = Math.floor(this.totalBayarS - ((this.totalItem * this.pajak / 100 + this.totalItem) - (this.totalItem * this.diskon / 100)));// Math.abs(this.totalBayarS - (((this.totalItem * this.pajak / 100 + this.totalItem) - (this.groupNota * this.diskon / 100)) + ((this.totalItem * this.pajak / 100 + this.totalItem) - (this.totalItem * this.diskon / 100)) * this.taxDebit / 100));
-              isiform.forEach(function (element) {
-                element.groupNot = gr;
-                element.bayarS = bs;
-                element.kembalianS = km;
-              });
-              var formData = new FormData();
-              formData.append('data', JSON.stringify(isiform));
-              // console.log(JSON.stringify(isiform));
-                let uri = '/api/addSplit/store';
-                this.axios.post(uri, formData)
-                .then((response) => {
-                        //this.$print(printMe);
-                        this.printBillSplit();
-                        this.totalBayar = '';
-                        setTimeout(() => {    
-                          localStorage.setItem('notaSplit', '[]'); 
-                          this.getSplitNota();
-                        }, 10000);
+              if (this.splitSaving) return;
+              if (!this.splitNota.length) {
+                alert('Pilih barang yang akan dibayar.');
+                return;
+              }
+              if (this._splitTable !== String(this.$route.params.id) || this._splitInvoice !== this.noNota) {
+                alert('Meja atau nomor nota berubah. Tutup dan buka kembali Split Payment.');
+                return;
+              }
+              const group = this.groupNota + 1;
+              const change = Math.floor(this.totalBayarS - ((this.totalItem * this.pajak / 100 + this.totalItem) - (this.totalItem * this.diskon / 100)));
+              const items = this.splitNota.map(item => ({
+                ...item,
+                noNotaTmp: this.noNota,
+                groupNot: group,
+                bayarS: this.totalBayarS,
+                kembalianS: change
+              }));
+              const formData = new FormData();
+              formData.append('data', JSON.stringify(items));
+              this.splitSaving = true;
+              this._splitPosting = true;
+              this.axios.post('/api/addSplit/store', formData)
+                .then(response => {
+                  if (!response.data || response.data.success !== true) {
+                    throw new Error('Pembayaran split tidak berhasil disimpan.');
+                  }
+                  this._splitPosting = false;
+                  this.groupNota = group;
+                  this.printBillSplit(() => {
+                    this.splitNota = [];
+                    this.totalBayar = '';
+                    this.totalBayarS = '';
+                    this.splitSaving = false;
+                  });
                 }).catch(error => {
-                    alert('error! bro');
-                    //console.log(error.response.message)
+                  this._splitPosting = false;
+                  console.error('Gagal menyimpan pembayaran split:', error);
+                  alert('Pembayaran split belum dapat dipastikan. Tutup dan buka kembali Split Payment untuk memeriksa sebelum mengulangi.');
                 });
-                  
             },
         },
         mounted () {
@@ -1901,6 +1898,7 @@
         },
 
         beforeDestroy () {
+            if (this._cleanupPrint) this._cleanupPrint();
             clearInterval(this.mytimer)
             console.log('detail bersih')
         },
